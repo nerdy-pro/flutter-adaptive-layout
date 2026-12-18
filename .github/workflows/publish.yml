@@ -1,10 +1,9 @@
 name: Publish
 
-# The release event has no tag filter, so the vX.Y.Z shape is enforced by the
-# first step rather than by the trigger.
 on:
-  release:
-    types: [published]
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
 
 permissions:
   contents: read
@@ -15,12 +14,11 @@ permissions:
 jobs:
   publish:
     name: Publish to pub.dev
+    if: github.event.deleted == false
     runs-on: ubuntu-latest
 
     steps:
-      # For a release event the default ref is the commit the tag points at,
-      # so this checks out exactly what is being released.
-      - name: Check out the released commit
+      - name: Check out the tagged commit
         uses: actions/checkout@v4
 
       - name: Verify tag matches pubspec.yaml version
@@ -28,7 +26,7 @@ jobs:
           # Passed through the environment rather than interpolated into the
           # script body: a tag name is user-supplied input, and `${{ }}` inside
           # `run:` is a shell injection vector.
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
 
