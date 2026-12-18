@@ -2,7 +2,8 @@
 
 ## Interactive web demo
 
-Run the playground with Flutter 3.44.9 from the repository root.
+[Open the playground](https://nerdy-pro.github.io/flutter-adaptive-layout/)
+or run it locally with Flutter 3.44.9 from the repository root.
 
 ```sh
 flutter pub get
