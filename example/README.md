@@ -1,4 +1,41 @@
-# Adaptive layout counter
+# Adaptive layout examples
+
+## Interactive web demo
+
+Run the playground with Flutter 3.44.9 from the repository root.
+
+```sh
+flutter pub get
+cd example
+flutter run -d chrome --target lib/demo/main.dart
+```
+
+Drag the lower-right handle to resize the gallery. The size readout is in
+logical pixels, even when the preview scales down to fit your browser.
+**Screen** uses `AdaptiveLayout` with a simulated `MediaQuery`. **Container**
+uses `AdaptiveLayout.container` with the preview's width. Rotate the preview
+to compare them. Set both breakpoints to the same value to skip medium.
+
+### Build and host the demo
+
+Run the following commands in `example/` after installing dependencies.
+
+```sh
+flutter analyze --no-pub lib/demo
+flutter test --no-pub --platform chrome test/demo_test.dart
+flutter build web --release --no-pub --no-web-resources-cdn \
+  --target lib/demo/main.dart --base-href /flutter-adaptive-layout/
+```
+
+Serve the contents of `build/web/` at `/flutter-adaptive-layout/`. For a
+server that hosts the demo at the root, use `--base-href /` instead.
+
+The [Web demo workflow](../.github/workflows/demo.yml) checks the build
+on pull requests that touch the demo or library. To deploy, select
+**GitHub Actions** as the repository's [Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
+and manually run **Web demo** on `main`. The deployment reports the site URL.
+
+## Adaptive layout counter
 
 The counter uses `AdaptiveLayout` to switch between a full-width page and
 centered cards. Tap **Increment**, then resize the window across a breakpoint.

@@ -7,6 +7,8 @@
 
 **flutter_adaptive_layout chooses a small, medium, or large layout for a Flutter widget.** Use `AdaptiveLayout` for the whole screen or [`AdaptiveLayout.container`](#sizing-a-panel-by-available-width) for a panel that can resize independently.
 
+[Run the interactive web demo](#interactive-web-demo) to see how the same gallery responds to resizing, rotation and custom breakpoints.
+
 ```dart
 AdaptiveLayout(
   smallBuilder: (context, child) => child!,          // phone
@@ -21,6 +23,7 @@ AdaptiveLayout(
 - [Why use it](#why-use-it)
 - [Installation](#installation)
 - [Quick start](#quick-start)
+- [Interactive web demo](#interactive-web-demo)
 - [How screen size is decided](#how-screen-size-is-decided)
 - [Sizing a panel by available width](#sizing-a-panel-by-available-width)
 - [Animating layout changes](#animating-layout-changes)
@@ -112,6 +115,20 @@ AdaptiveLayout(
 If neither a matching builder nor a `child` is provided, `AdaptiveLayout` throws an `UnimplementedError`.
 
 A complete, runnable app lives in the [`/example`](https://github.com/nerdy-pro/flutter-adaptive-layout/tree/main/example) directory.
+
+## Interactive web demo
+
+From the repository root, launch the [playground](https://github.com/nerdy-pro/flutter-adaptive-layout/tree/main/example/lib/demo) with Flutter 3.44.9.
+
+```sh
+flutter pub get
+cd example
+flutter run -d chrome --target lib/demo/main.dart
+```
+
+Drag the preview's corner or move the sliders. The badge shows which builder `AdaptiveLayout` selected. Try **400** and **401** to switch from one column to two, then **600** and **601** to switch from two to three. The shortcuts follow your breakpoints.
+
+Select **Reset** and **Rotate**. In **Screen** mode, the shortest side stays at 560 logical pixels and the gallery keeps two columns. Switch to **Container** and rotate again. The width grows from 560 to 880, so the gallery switches to three columns.
 
 ## How screen size is decided
 
