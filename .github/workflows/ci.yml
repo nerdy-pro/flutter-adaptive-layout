@@ -37,13 +37,18 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # Scoped to the package. A repo-wide `flutter analyze` also covers
-      # example/, which has a pre-existing TextTheme.headline4 error unrelated
-      # to the package; widen this once that is fixed.
-      - name: Analyze
+      - name: Analyze package
         run: flutter analyze lib test
 
-      - name: Run tests
+      - name: Run package tests
+        run: flutter test
+
+      - name: Analyze example
+        working-directory: example
+        run: flutter analyze lib test
+
+      - name: Run example tests
+        working-directory: example
         run: flutter test
 
       # Flutter writes the actual/expected/diff PNGs next to the test on a

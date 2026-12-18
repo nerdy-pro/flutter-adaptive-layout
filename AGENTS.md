@@ -10,21 +10,22 @@ Guidance for coding agents working in this repository.
 
 ```shell
 flutter pub get               # from the root; also resolves example/
-flutter analyze lib test      # clean today; the reliable signal for package changes
+flutter analyze lib test      # analyze the package
 flutter test                  # golden tests for AdaptiveLayout
 flutter test -n "<name>"      # a single case
 flutter test --update-goldens # rewrite test/goldens/*.png after an intentional change
+(cd example && flutter analyze lib test && flutter test) # check the example app
 cd example && flutter run     # the only runnable app in the repo
 flutter pub publish --dry-run
 ```
 
-`example/test/widget_test.dart` is the unmodified Flutter counter template test and is not part of the package's own suite.
+`example/test/widget_test.dart` taps the Increment button and checks that the counter changes from 0 to 1. Run it from the example directory.
 
-CI (`.github/workflows/ci.yml`) runs `flutter analyze lib test` and `flutter test` on pull requests targeting `main`, on `ubuntu-latest` with Flutter pinned to 3.44.9. The pin exists to keep goldens stable — bump it only alongside regenerated goldens.
+Pull requests targeting `main` and releases both run `flutter analyze lib test` and `flutter test` from the package root and from `example/`. Both workflows use `ubuntu-latest` with Flutter pinned to 3.44.9. The pin exists to keep goldens stable — bump it only alongside regenerated goldens.
 
 ## Testing
 
-`test/adaptive_layout_golden_test.dart` is the whole suite: nine golden images covering the three default screen sizes, rotation invariance, both inclusive breakpoint boundaries, a `BreakpointsQualifier` override, a `BreakpointsSetting` override, and the fallback to a bare `child`.
+`test/adaptive_layout_golden_test.dart` is the package suite: nine golden images covering the three default screen sizes, rotation invariance, both inclusive breakpoint boundaries, a `BreakpointsQualifier` override, a `BreakpointsSetting` override, and the fallback to a bare `child`.
 
 Constraints the fixtures deliberately obey — preserve them when adding cases:
 
@@ -34,10 +35,6 @@ Constraints the fixtures deliberately obey — preserve them when adding cases:
 - Surface size is set via `tester.view.physicalSize` with `devicePixelRatio = 1.0` and `addTearDown(tester.view.reset)`.
 
 Goldens are rendered by the host's Skia build, so they are committed as the reference and may differ on another platform. Regenerate with `--update-goldens` only when a layout change is intended, and eyeball the resulting PNGs before committing. If CI reports a golden mismatch that does not reproduce locally, download the `golden-failures` artifact to see the diff — and treat it as a platform difference to fix in the workflow, not a reason to regenerate against Linux output.
-
-### Known pre-existing failure
-
-`example/lib/home_page.dart:61` uses `TextTheme.headline4`, removed from Flutter after this repo was last touched. Both `flutter analyze` and `cd example && flutter test` fail on it today (analyze: 1 error; test: compilation failure). This is unrelated to any change you make — do not assume your edit broke the build, and fix it separately (`headlineMedium`) if asked. `flutter analyze lib` is clean and is the reliable signal for changes to the package itself.
 
 ## Architecture
 
