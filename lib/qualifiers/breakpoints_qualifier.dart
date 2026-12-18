@@ -5,6 +5,13 @@ import 'package:flutter_adaptive_layout/screen_size/screen_size.dart';
 const _defaultSmallBreakpoint = 400;
 const _defaultMediumBreakpoint = 600;
 
+/// Classifies the shortest side of the [MediaQuery] size in logical pixels.
+///
+/// Each breakpoint comes from the constructor, then the nearest
+/// [BreakpointsSetting], then the default for that breakpoint.
+/// Both resolved values must be finite and satisfy
+/// `0 <= smallBreakpoint <= mediumBreakpoint`. Equal values skip
+/// [ScreenSize.medium], with the shared boundary belonging to [ScreenSize.small].
 class BreakpointsQualifier extends ScreenSizeQualifier {
   /// [ScreenSize.small] to [ScreenSize.medium] breakpoint size. Defaults to `400`
   final num? smallBreakpoint;
@@ -12,13 +19,16 @@ class BreakpointsQualifier extends ScreenSizeQualifier {
   /// [ScreenSize.medium] to [ScreenSize.large] breakpoint size. Defaults to `600`
   final num? mediumBreakpoint;
 
-  /// The default qualifier that will fall back to `400` for [ScreenSize.small] screens and `600` for [ScreenSize.medium], all the rest will be treated as [ScreenSize.large]
-  /// Optionally you can override the defaults be wrapping your widget tree with [BreakpointsSetting]
+  /// Creates a qualifier with optional overrides for [BreakpointsSetting].
   BreakpointsQualifier({
     this.smallBreakpoint,
     this.mediumBreakpoint,
   });
 
+  /// Returns the [ScreenSize] for the shortest side of the current view.
+  ///
+  /// Throws [ArgumentError] if the resolved breakpoints are negative,
+  /// non-finite, or in descending order.
   @override
   ScreenSize qualify(BuildContext context) {
     final shortestSide = MediaQuery.of(context).size.shortestSide;
@@ -31,6 +41,17 @@ class BreakpointsQualifier extends ScreenSizeQualifier {
         breakpoints?.mediumScreenBreakpoint ??
         _defaultMediumBreakpoint;
 
+    if (!smallBreakpoint.isFinite ||
+        !mediumBreakpoint.isFinite ||
+        smallBreakpoint < 0 ||
+        smallBreakpoint > mediumBreakpoint) {
+      throw ArgumentError(
+        'Resolved breakpoints must be finite and non-negative with '
+        'smallBreakpoint <= mediumBreakpoint. Got '
+        'smallBreakpoint=$smallBreakpoint, mediumBreakpoint=$mediumBreakpoint.',
+      );
+    }
+
     if (shortestSide <= smallBreakpoint) {
       return ScreenSize.small;
     }
@@ -41,6 +62,10 @@ class BreakpointsQualifier extends ScreenSizeQualifier {
   }
 }
 
+/// Provides inherited breakpoints for [BreakpointsQualifier].
+///
+/// [BreakpointsQualifier.qualify] validates the effective pair after applying
+/// any per-widget overrides.
 class BreakpointsSetting extends InheritedWidget {
   /// [ScreenSize.small] to [ScreenSize.medium] breakpoint size. Defaults to `400`
   final num smallScreenBreakpoint;
