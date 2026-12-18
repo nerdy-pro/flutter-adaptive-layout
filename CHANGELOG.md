@@ -1,6 +1,7 @@
 ## 2.0.0
 
-* The built-in qualifier now skips builder calls for unrelated media changes such as keyboard insets. Switching screen sizes or switching between default and custom qualifiers drops the previous subscriptions while preserving compatible child state.
+* The built-in qualifier now skips builder calls for unrelated media changes such as keyboard insets.
+* Changing screen sizes, replacing the active builder or switching qualifiers drops the previous subscriptions while preserving compatible child state. This also applies when the screen size or qualifier type stays the same.
 * Added const constructors for `BreakpointsQualifier` and `ScreenSizeQualifier`.
 * **Breaking change** — `BreakpointsQualifier.qualify` now throws `ArgumentError` in all build modes if either resolved breakpoint is negative or non-finite, or if the small breakpoint exceeds the medium breakpoint.
 * To skip medium, set both breakpoints to the previous small threshold. To skip small on positive surfaces, set the small breakpoint to zero. Use a custom `ScreenSizeQualifier` for layouts that previously relied on infinity.

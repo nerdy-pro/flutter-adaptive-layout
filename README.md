@@ -126,7 +126,7 @@ Two details worth knowing:
 - The upper bound is inclusive. With the defaults, 400 selects small, 400.25 and 600 select medium, and 600.25 selects large.
 - Using `shortestSide` rather than width is deliberate: **rotating a device does not change its screen size classification**, so a phone stays "small" in landscape instead of jumping to a tablet layout.
 
-With the built-in qualifier, a keyboard inset change alone does not rerun the selected builder when the layout and screen size stay the same. If your builder needs the keyboard height, read `MediaQuery.of(context).viewInsets.bottom` inside the builder. Flutter will then rebuild it when the insets change. Once a different screen size is selected, the previous builder’s inset dependency no longer triggers those rebuilds.
+With the built-in qualifier, a keyboard inset change reruns the selected builder only if the builder subscribes to that change. To track the keyboard height, read `MediaQuery.of(context).viewInsets.bottom` inside the builder. Selecting another screen size or replacing the builder for the current size drops the previous builder’s subscriptions.
 
 ## Changing the breakpoints
 
@@ -199,7 +199,9 @@ AdaptiveLayout(
 )
 ```
 
-A custom qualifier runs whenever `AdaptiveLayout` builds. Read inherited values through the supplied context to subscribe to changes, and keep `qualify` free of side effects.
+A custom qualifier runs whenever `AdaptiveLayout` builds. Read inherited values through the supplied context to subscribe to changes, and keep `qualify` free of side effects. Replacing the qualifier drops its subscriptions, even when the new instance has the same type.
+
+If a parent rebuilds frequently, reuse builders and qualifiers that read inherited values when their behavior stays the same. Replacing one can move the rendered subtree to a new context.
 
 ## API reference
 

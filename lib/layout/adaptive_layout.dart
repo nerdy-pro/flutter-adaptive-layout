@@ -13,7 +13,8 @@ typedef AdaptiveBuilder = Widget Function(BuildContext context, Widget? child);
 ///
 /// With [BreakpointsQualifier], changes to unrelated [MediaQuery] properties
 /// such as keyboard insets only rebuild the selected builder if it depends
-/// on those properties itself.
+/// on those properties itself. A replacement builder or custom qualifier
+/// establishes its own inherited dependencies.
 ///
 /// The selected builder receives [child]. Changing the widgets around [child]
 /// can cause Flutter to recreate its [State]. To preserve input, keep the data
@@ -55,24 +56,15 @@ class AdaptiveLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _LayoutSelector(this);
 
-  Widget _buildLayout(BuildContext context, ScreenSize screenSize) {
-    final Widget? result;
+  AdaptiveBuilder? _builderFor(ScreenSize screenSize) {
     switch (screenSize) {
       case ScreenSize.small:
-        result = smallBuilder?.call(context, child) ?? child;
-        break;
+        return smallBuilder;
       case ScreenSize.medium:
-        result = mediumBuilder?.call(context, child) ?? child;
-        break;
+        return mediumBuilder;
       case ScreenSize.large:
-        result = largeBuilder?.call(context, child) ?? child;
-        break;
+        return largeBuilder;
     }
-    if (result == null) {
-      throw UnimplementedError(
-          'Either a builder or child for screen size of $screenSize should return a value');
-    }
-    return result;
   }
 }
 
@@ -98,23 +90,94 @@ class _LayoutSelectorState extends State<_LayoutSelector> {
     final layout = widget.layout;
     final strategy = layout.qualifier ?? const BreakpointsQualifier();
 
-    // A new element drops the previous builder's inherited subscriptions.
-    Widget buildFor(ScreenSize size) => Builder(
-          key: _BuilderKey(size),
-          builder: (context) => KeyedSubtree(
-            key: _contentKey,
-            child: layout._buildLayout(context, size),
-          ),
-        );
+    Widget buildFor(ScreenSize size) {
+      final builder = layout._builderFor(size);
+      return _DependencyReader(
+        key: _BuilderKey(size),
+        source: builder,
+        builder: (context) {
+          final child = builder?.call(context, layout.child) ?? layout.child;
+          if (child == null) {
+            throw UnimplementedError(
+                'Either a builder or child for screen size of $size should return a value');
+          }
+          return KeyedSubtree(key: _contentKey, child: child);
+        },
+      );
+    }
 
     // Custom strategies (including subclasses) can read arbitrary dependencies.
     if (strategy.runtimeType != BreakpointsQualifier) {
-      return Builder(
+      return _DependencyReader(
         key: ValueKey(strategy.runtimeType),
+        // Even equal instances can read different inherited values.
+        source: ObjectKey(strategy),
         builder: (context) => buildFor(strategy.qualify(context)),
       );
     }
     return _BreakpointSelector(layout, buildFor);
+  }
+}
+
+// Flutter keeps inherited dependencies until the reading element deactivates.
+// Only replace that element if it actually subscribed, so fresh inline
+// callbacks without dependencies don't move the output on every parent build.
+class _DependencyReader extends StatefulWidget {
+  const _DependencyReader({
+    required super.key,
+    required this.source,
+    required this.builder,
+  });
+
+  final Object? source;
+  final WidgetBuilder builder;
+
+  @override
+  State<_DependencyReader> createState() => _DependencyReaderState();
+}
+
+class _DependencyReaderState extends State<_DependencyReader> {
+  Key? _key;
+  bool _subscribed = false;
+
+  @override
+  void didUpdateWidget(_DependencyReader oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_subscribed && oldWidget.source != widget.source) {
+      _key = UniqueKey();
+      _subscribed = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _TrackingBuilder(
+        key: _key,
+        builder: widget.builder,
+        onRead: () => _subscribed = true,
+      );
+}
+
+class _TrackingBuilder extends Builder {
+  const _TrackingBuilder({
+    super.key,
+    required super.builder,
+    required this.onRead,
+  });
+
+  final VoidCallback onRead;
+
+  @override
+  StatelessElement createElement() => _TrackingElement(this);
+}
+
+class _TrackingElement extends StatelessElement {
+  _TrackingElement(_TrackingBuilder super.widget);
+
+  @override
+  InheritedWidget dependOnInheritedElement(InheritedElement ancestor,
+      {Object? aspect}) {
+    (widget as _TrackingBuilder).onRead();
+    return super.dependOnInheritedElement(ancestor, aspect: aspect);
   }
 }
 
