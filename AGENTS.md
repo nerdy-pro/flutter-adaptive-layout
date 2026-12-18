@@ -21,7 +21,7 @@ flutter pub publish --dry-run
 
 `example/test/widget_test.dart` taps the Increment button and checks that the counter changes from 0 to 1 and survives resizing. Run it from the example directory.
 
-Pull requests targeting `main` and releases both run `flutter analyze lib test` and `flutter test` from the package root and from `example/`. Both workflows use `ubuntu-latest` with Flutter pinned to 3.44.9. The pin exists to keep goldens stable — bump it only alongside regenerated goldens.
+Pull requests targeting `main` and pushes of `vX.Y.Z` tags both run `flutter analyze lib test` and `flutter test` from the package root and from `example/`. Both workflows use `ubuntu-latest` with Flutter pinned to 3.44.9. The pin exists to keep goldens stable — bump it only alongside regenerated goldens.
 
 ## Testing
 
@@ -68,12 +68,13 @@ Comparison is against `MediaQuery.of(context).size.shortestSide` and uses `<=`, 
 
 ## Releasing
 
-Tags are `vX.Y.Z` and must equal `pubspec.yaml`'s `version:`; `.github/workflows/publish.yml` fails the release if they disagree.
+Pushing a `vX.Y.Z` tag starts `.github/workflows/publish.yml` and can publish the package immediately. The workflow rejects tags whose version differs from `version:` in `pubspec.yaml`.
 
 1. Bump `version:` in `pubspec.yaml` and add a `## X.Y.Z` section at the top of `CHANGELOG.md`.
 2. Update the `^X.Y.Z` install snippet in `README.md`.
 3. Repoint the three gallery image URLs in `README.md` to the new tag. Skipping this leaves the published page showing the previous release's screenshots.
-4. Commit, then tag `vX.Y.Z` and push the tag.
-5. Publish a GitHub release for that tag. `publish.yml` verifies the tag against `pubspec.yaml`, re-runs analysis and tests, and publishes to pub.dev.
+4. Commit the release changes, tag the release commit as `vX.Y.Z`, and push the tag when ready to publish.
+5. Wait for the Publish workflow to verify the tag, run analysis and tests, validate the package, and publish to pub.dev.
+6. Confirm the new version is available on pub.dev, then publish the GitHub release using the existing tag. This release event does not trigger a second publication.
 
 The workflow authenticates via OIDC, so pub.dev's Admin → Automated publishing must be enabled for this repository with tag pattern `v{{version}}`. It also runs from the workflow file present at the tagged commit, so a tag predating a workflow change uses the old file.
