@@ -67,10 +67,18 @@ jobs:
 
       # Same gates as ci.yml — a release must not ship code that a pull request
       # would have rejected.
-      - name: Analyze
+      - name: Analyze package
         run: flutter analyze lib test
 
-      - name: Run tests
+      - name: Run package tests
+        run: flutter test
+
+      - name: Analyze example
+        working-directory: example
+        run: flutter analyze lib test
+
+      - name: Run example tests
+        working-directory: example
         run: flutter test
 
       - name: Validate package
