@@ -19,11 +19,15 @@ class AdaptiveLayout extends StatelessWidget {
   /// Qualifier class instance that extracts the real [ScreenSize] from the device, defaults to [BreakpointsQualifier]
   final ScreenSizeQualifier? qualifier;
 
-  /// This widget will call the provided [qualifier] or [BreakpointsQualifier] if empty to extract the device's [ScreenSize] and build an appropriate layout for it.
-  /// If [child] is provided, it will be built exactly once and than it will be used to call the matched builder function:
-  /// [largeBuilder] for [ScreenSize.large], [mediumBuilder] for [ScreenSize.medium] and [smallBuilder] for [ScreenSize.small].
-  /// If none of the builders is set, then the [child] would be returned.
-  /// If neither any of the builders nor [child] is provided the [UnimplementedError] would be thrown.
+  /// Uses [qualifier] or the default [BreakpointsQualifier] to select a builder.
+  ///
+  /// The selected builder receives [child]. Changing the widgets around [child]
+  /// can cause Flutter to recreate its [State]. To preserve input, keep the data
+  /// above [AdaptiveLayout] or give the child a stable [GlobalKey] so it can
+  /// move between layouts in the same frame.
+  ///
+  /// If the selected builder is missing, returns [child]. Throws an
+  /// [UnimplementedError] if both the selected builder and [child] are absent.
   const AdaptiveLayout({
     super.key,
     this.largeBuilder,
