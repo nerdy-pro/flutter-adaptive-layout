@@ -261,6 +261,35 @@ void main() {
   });
 
   group('resolved breakpoints', () {
+    testWidgets('qualify and layout agree as inherited thresholds change',
+        (tester) async {
+      const qualifier = BreakpointsQualifier(mediumBreakpoint: 500.25);
+      final layout = _layout(qualifier);
+      late ScreenSize direct;
+      final reader = Builder(builder: (context) {
+        direct = qualifier.qualify(context);
+        return layout;
+      });
+
+      Future<void> check(num small, ScreenSize expected) async {
+        await _pump(
+          tester,
+          BreakpointsSetting(
+            smallScreenBreakpoint: small,
+            mediumScreenBreakpoint: double.infinity,
+            child: reader,
+          ),
+          width: 500.25,
+        );
+        expect(direct, expected);
+        _expectSize(expected);
+      }
+
+      await check(500, ScreenSize.medium);
+      await check(500.25, ScreenSize.small);
+      await check(400, ScreenSize.medium);
+    });
+
     for (final value in [
       -1,
       double.nan,

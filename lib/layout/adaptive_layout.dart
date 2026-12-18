@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_adaptive_layout/qualifiers/breakpoints_qualifier.dart';
 import 'package:flutter_adaptive_layout/qualifiers/screen_size_qualifier.dart';
 import 'package:flutter_adaptive_layout/screen_size/screen_size.dart';
+import 'package:flutter_adaptive_layout/src/breakpoints.dart';
 
 /// Builds the layout for one [ScreenSize].
 ///
@@ -131,9 +131,7 @@ class _BreakpointSelector extends StatefulWidget {
 
 class _BreakpointSelectorState extends State<_BreakpointSelector> {
   AdaptiveLayout? _layout;
-  Size? _size;
-  num? _small;
-  num? _medium;
+  ResolvedBreakpoints? _inputs;
   late Widget _builder;
 
   @override
@@ -141,24 +139,13 @@ class _BreakpointSelectorState extends State<_BreakpointSelector> {
     final layout = widget.layout;
     // Flutter 3.3 lacks MediaQuery.sizeOf. Filter unrelated notifications
     // here while the Builder tracks its own inherited dependencies.
-    final size = MediaQuery.of(context).size;
-    final settings =
-        context.dependOnInheritedWidgetOfExactType<BreakpointsSetting>();
     final qualifier = (layout.qualifier as BreakpointsQualifier?) ??
         const BreakpointsQualifier();
-    final small = qualifier.smallBreakpoint ?? settings?.smallScreenBreakpoint;
-    final medium =
-        qualifier.mediumBreakpoint ?? settings?.mediumScreenBreakpoint;
-    if (!identical(layout, _layout) ||
-        size != _size ||
-        small != _small ||
-        medium != _medium) {
-      final screenSize = qualifier.qualify(context);
+    final inputs = ResolvedBreakpoints.from(context, qualifier);
+    if (!identical(layout, _layout) || !inputs.matches(_inputs)) {
+      _builder = widget.buildFor(inputs.screenSize);
       _layout = layout;
-      _size = size;
-      _small = small;
-      _medium = medium;
-      _builder = widget.buildFor(screenSize);
+      _inputs = inputs;
     }
     return _builder;
   }

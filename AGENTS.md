@@ -4,7 +4,7 @@ Guidance for coding agents working in this repository.
 
 ## What this is
 
-`flutter_adaptive_layout` — a published pub.dev package (see `homepage` in `pubspec.yaml`) that picks a widget layout based on the device's screen size. The whole library is four files under `lib/`; `example/` is a standalone Flutter app depending on the package via a `path:` reference.
+`flutter_adaptive_layout` — a published pub.dev package (see `homepage` in `pubspec.yaml`) that picks a widget layout based on the device's screen size. The library lives under `lib/`. The standalone Flutter app in `example/` depends on the package via a `path:` reference.
 
 ## Commands
 
@@ -44,12 +44,13 @@ Goldens are rendered by the host's Skia build, so they are committed as the refe
 
 - `lib/layout/adaptive_layout.dart` — `AdaptiveLayout`, a `StatelessWidget`. Resolves `smallBuilder`/`mediumBuilder`/`largeBuilder` with a `builder?.call(context, child) ?? child` fallback, and throws `UnimplementedError` when both the matched builder and `child` are null. The selected builder receives `child`. Changing wrappers can recreate its state unless the caller preserves it.
 - `lib/qualifiers/screen_size_qualifier.dart` — the extension point. Any custom sizing strategy implements `ScreenSize qualify(BuildContext)` and is passed as `AdaptiveLayout.qualifier`.
-- `lib/qualifiers/breakpoints_qualifier.dart` — default qualifier plus `BreakpointsSetting`, an `InheritedWidget` for tree-wide overrides.
+- `lib/qualifiers/breakpoints_qualifier.dart` — exports only `BreakpointsQualifier` and `BreakpointsSetting` to keep the resolver internal.
+- `lib/src/breakpoints.dart` — implements the default qualifier, inherited settings and the shared breakpoint resolver. The selector caches the full view size and both effective thresholds so resizes within one category still rebuild the layout.
 - `lib/flutter_adaptive_layout.dart` — the barrel. It is the only public entrypoint; a new public type is invisible to consumers until exported here.
 
 ### Breakpoint resolution order
 
-`BreakpointsQualifier.qualify` layers three sources, first non-null wins:
+`BreakpointsQualifier.qualify` and the built-in layout selector share the same resolution order. The first non-null value wins independently for each breakpoint.
 
 1. `smallBreakpoint` / `mediumBreakpoint` passed to the `BreakpointsQualifier` constructor
 2. the nearest ancestor `BreakpointsSetting` (via `dependOnInheritedWidgetOfExactType`)
