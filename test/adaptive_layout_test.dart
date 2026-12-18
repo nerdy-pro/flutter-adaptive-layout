@@ -52,6 +52,99 @@ void main() {
     _expectSize(ScreenSize.large);
   });
 
+  group('resolved breakpoints', () {
+    for (final value in [
+      -1,
+      double.nan,
+      double.infinity,
+      double.negativeInfinity,
+    ]) {
+      testWidgets('rejects $value as the small breakpoint', (tester) async {
+        await _pump(
+            tester, _layout(BreakpointsQualifier(smallBreakpoint: value)));
+        expect(tester.takeException(), isA<ArgumentError>());
+      });
+
+      testWidgets('rejects $value as the inherited medium breakpoint',
+          (tester) async {
+        await _pump(
+          tester,
+          BreakpointsSetting(
+            smallScreenBreakpoint: 500,
+            mediumScreenBreakpoint: value,
+            child: _layout(),
+          ),
+        );
+        expect(tester.takeException(), isA<ArgumentError>());
+      });
+    }
+
+    testWidgets('rejects reversed explicit, default and inherited pairs',
+        (tester) async {
+      final explicit =
+          BreakpointsQualifier(smallBreakpoint: 700, mediumBreakpoint: 600);
+      final partial = BreakpointsQualifier(smallBreakpoint: 700);
+      await _pump(tester, _layout(explicit));
+      expect(tester.takeException(), isA<ArgumentError>());
+
+      await _pump(tester, _layout(partial));
+      expect(tester.takeException(), isA<ArgumentError>());
+
+      await _pump(
+        tester,
+        BreakpointsSetting(
+          smallScreenBreakpoint: 300,
+          mediumScreenBreakpoint: 450,
+          child: _layout(BreakpointsQualifier(smallBreakpoint: 500)),
+        ),
+      );
+      expect(
+        tester.takeException(),
+        isA<ArgumentError>().having(
+          (error) => error.message,
+          'resolved thresholds',
+          allOf(contains('smallBreakpoint=500'),
+              contains('mediumBreakpoint=450')),
+        ),
+      );
+    });
+
+    testWidgets('zero overrides an invalid inherited breakpoint',
+        (tester) async {
+      await _pump(
+        tester,
+        BreakpointsSetting(
+          smallScreenBreakpoint: double.nan,
+          mediumScreenBreakpoint: 600,
+          child: _layout(BreakpointsQualifier(smallBreakpoint: 0)),
+        ),
+        width: 300,
+      );
+      _expectSize(ScreenSize.medium);
+    });
+
+    testWidgets('fractional thresholds include their upper boundaries',
+        (tester) async {
+      final layout = _layout(BreakpointsQualifier(
+        smallBreakpoint: 450.25,
+        mediumBreakpoint: 650.25,
+      ));
+      await _pump(tester, layout, width: 450.25);
+      _expectSize(ScreenSize.small);
+      await _pump(tester, layout, width: 650.25);
+      _expectSize(ScreenSize.medium);
+    });
+
+    testWidgets('equal breakpoints keep the boundary small and skip medium',
+        (tester) async {
+      final layout = _layout(BreakpointsQualifier(smallBreakpoint: 600));
+      await _pump(tester, layout, width: 600);
+      _expectSize(ScreenSize.small);
+      await _pump(tester, layout, width: 600.25);
+      _expectSize(ScreenSize.large);
+    });
+  });
+
   testWidgets('fractional sizes above each breakpoint enter the next bucket',
       (tester) async {
     final layout = _layout();

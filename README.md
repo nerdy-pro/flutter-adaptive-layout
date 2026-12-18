@@ -49,7 +49,7 @@ Or add it to `pubspec.yaml` directly:
 
 ```yaml
 dependencies:
-  flutter_adaptive_layout: ^1.1.0
+  flutter_adaptive_layout: ^2.0.0
 ```
 
 Then import it:
@@ -115,11 +115,11 @@ A complete, runnable app lives in the [`/example`](https://github.com/nerdy-pro/
 
 The default `BreakpointsQualifier` reads `MediaQuery.of(context).size.shortestSide` and compares it against two breakpoints:
 
-| Screen size          | Condition                                     | Default range              | Typical device       |
-|----------------------|-----------------------------------------------|----------------------------|----------------------|
-| `ScreenSize.small`   | `shortestSide <= smallBreakpoint`             | 0 – 400 logical pixels     | Phones               |
-| `ScreenSize.medium`  | `shortestSide <= mediumBreakpoint`            | 401 – 600 logical pixels   | Small tablets        |
-| `ScreenSize.large`   | anything above `mediumBreakpoint`             | 601+ logical pixels        | Large tablets, desktop |
+| Screen size | Condition | Default range in logical pixels | Typical device |
+|---|---|---|---|
+| `ScreenSize.small` | `shortestSide <= smallBreakpoint` | Up to and including 400 | Phones |
+| `ScreenSize.medium` | `smallBreakpoint < shortestSide <= mediumBreakpoint` | Above 400 through 600 | Small tablets |
+| `ScreenSize.large` | `shortestSide > mediumBreakpoint` | Above 600 | Large tablets, desktop |
 
 Two details worth knowing:
 
@@ -159,11 +159,21 @@ BreakpointsSetting(
 
 ### Which value wins
 
-Breakpoints resolve in this order, first defined value winning:
+Each breakpoint uses the first available value in this order.
 
 1. The values passed to `BreakpointsQualifier`'s constructor
 2. The nearest ancestor `BreakpointsSetting`
 3. The built-in defaults — `400` and `600`
+
+### Valid breakpoints and upgrading from 1.x
+
+Starting in 2.0.0, `BreakpointsQualifier.qualify` checks the resolved pair every time it selects a layout. Both values must be finite and satisfy `0 <= smallBreakpoint <= mediumBreakpoint`. Invalid pairs throw `ArgumentError` in debug and release builds. The error reports both resolved values.
+
+For example, setting only `smallBreakpoint: 800` conflicts with the default medium threshold of 600. Set `mediumBreakpoint` to at least 800 as well, or inherit a suitable value from `BreakpointsSetting`.
+
+- **Skip medium** by setting both thresholds to the same value. With 800 and 800, a shortest side of 800 selects small and 800.25 selects large. This preserves the behavior of the old reversed pair 800 and 600.
+- **Skip small** on positive surfaces by setting `smallBreakpoint` to zero.
+- **Skip large** with a [custom qualifier](#writing-a-custom-qualifier) that returns only small or medium. Replace any use of `double.infinity` for this purpose.
 
 ## Writing a custom qualifier
 
@@ -248,7 +258,7 @@ The example app rendered at three screen sizes:
 
 | iPhone 14 (small) | iPad Mini (medium) | iPad Pro 12.9" (large) |
 |---|---|---|
-| ![flutter_adaptive_layout small screen layout on iPhone 14](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v1.1.0/img/iphone_14.png) | ![flutter_adaptive_layout medium screen layout on iPad Mini](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v1.1.0/img/ipad_mini.png) | ![flutter_adaptive_layout large screen layout on iPad Pro 12.9 inch](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v1.1.0/img/ipad_12_inch.png) |
+| ![flutter_adaptive_layout small screen layout on iPhone 14](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.0.0/img/iphone_14.png) | ![flutter_adaptive_layout medium screen layout on iPad Mini](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.0.0/img/ipad_mini.png) | ![flutter_adaptive_layout large screen layout on iPad Pro 12.9 inch](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.0.0/img/ipad_12_inch.png) |
 
 ## Compatibility
 
