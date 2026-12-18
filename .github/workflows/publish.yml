@@ -63,8 +63,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # Same gates as ci.yml — a release must not ship code that a pull request
-      # would have rejected.
+      # Repeat the pinned package and example checks from ci.yml.
       - name: Analyze package
         run: flutter analyze lib test
 

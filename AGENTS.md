@@ -21,7 +21,9 @@ flutter pub publish --dry-run
 
 `example/test/widget_test.dart` taps the Increment button and checks that the counter changes from 0 to 1 and survives resizing. Run it from the example directory.
 
-Pull requests targeting `main` and pushes of `vX.Y.Z` tags both run `flutter analyze lib test` and `flutter test` from the package root and from `example/`. Both workflows use `ubuntu-latest` with Flutter pinned to 3.44.9. The pin exists to keep goldens stable — bump it only alongside regenerated goldens.
+Pull requests targeting `main` and pushes of `vX.Y.Z` tags both run `flutter analyze lib test` and `flutter test` from the package root and from `example/`. These test jobs use `ubuntu-latest` with Flutter pinned to 3.44.9. The pin exists to keep goldens stable — bump it only alongside regenerated goldens.
+
+Pull requests also run the [minimum Flutter check](README.md#checking-the-minimum-flutter-version). It reads the lower bound from `environment.flutter` in the root `pubspec.yaml`, analyzes both `lib/` directories and builds the example bundle. Keep this check independent of the golden test pin.
 
 ## Testing
 
