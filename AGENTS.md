@@ -19,7 +19,7 @@ cd example && flutter run     # the only runnable app in the repo
 flutter pub publish --dry-run
 ```
 
-`example/test/widget_test.dart` taps the Increment button and checks that the counter changes from 0 to 1. Run it from the example directory.
+`example/test/widget_test.dart` taps the Increment button and checks that the counter changes from 0 to 1 and survives resizing. Run it from the example directory.
 
 Pull requests targeting `main` and releases both run `flutter analyze lib test` and `flutter test` from the package root and from `example/`. Both workflows use `ubuntu-latest` with Flutter pinned to 3.44.9. The pin exists to keep goldens stable — bump it only alongside regenerated goldens.
 
@@ -40,7 +40,7 @@ Goldens are rendered by the host's Skia build, so they are committed as the refe
 
 Everything flows through one decision: `AdaptiveLayout.build` asks a `ScreenSizeQualifier` for a `ScreenSize`, then calls the matching builder.
 
-- `lib/layout/adaptive_layout.dart` — `AdaptiveLayout`, a `StatelessWidget`. Resolves `smallBuilder`/`mediumBuilder`/`largeBuilder` with a `builder?.call(context, child) ?? child` fallback, and throws `UnimplementedError` when both the matched builder and `child` are null. `child` is built once and handed to whichever builder wins, so builders wrap rather than rebuild it.
+- `lib/layout/adaptive_layout.dart` — `AdaptiveLayout`, a `StatelessWidget`. Resolves `smallBuilder`/`mediumBuilder`/`largeBuilder` with a `builder?.call(context, child) ?? child` fallback, and throws `UnimplementedError` when both the matched builder and `child` are null. The selected builder receives `child`. Changing wrappers can recreate its state unless the caller preserves it.
 - `lib/qualifiers/screen_size_qualifier.dart` — the extension point. Any custom sizing strategy implements `ScreenSize qualify(BuildContext)` and is passed as `AdaptiveLayout.qualifier`.
 - `lib/qualifiers/breakpoints_qualifier.dart` — default qualifier plus `BreakpointsSetting`, an `InheritedWidget` for tree-wide overrides.
 - `lib/flutter_adaptive_layout.dart` — the barrel. It is the only public entrypoint; a new public type is invisible to consumers until exported here.

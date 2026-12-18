@@ -128,8 +128,7 @@ const _contentColor = Color(0xFF1565C0);
 const _frameColor = Color(0xFFE0E0E0);
 const _sidebarColor = Color(0xFFFFA000);
 
-/// The widget every builder wraps. Built once by [AdaptiveLayout] and handed to
-/// whichever builder matches.
+/// The shared content passed to the selected builder.
 const Widget _content = ColoredBox(
   color: _contentColor,
   child: SizedBox.expand(),

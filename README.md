@@ -33,7 +33,7 @@ AdaptiveLayout(
 
 - **Screen-size-driven layouts.** Declare `smallBuilder`, `mediumBuilder`, and `largeBuilder` instead of scattering `if (width > 600)` checks through your widget tree.
 - **Breakpoints you control.** Defaults are 400 and 600 logical pixels; override them per widget or for the whole app.
-- **Build the child once.** The `child` widget is created a single time and passed into whichever builder matches, so switching layouts wraps your content rather than rebuilding it from scratch.
+- **Share content across layouts.** Each builder receives the same `child` argument. [Preserve state across layout changes](#how-do-i-preserve-state-across-layout-changes) when the wrappers differ.
 - **Pluggable sizing logic.** Implement `ScreenSizeQualifier` to classify screens however your design system does.
 - **No dependencies.** Pure Flutter, built on `MediaQuery` — works on iOS, Android, web, macOS, Windows, and Linux.
 
@@ -204,7 +204,7 @@ AdaptiveLayout(
 
 | Parameter       | Type                    | Description                                                        |
 |-----------------|-------------------------|--------------------------------------------------------------------|
-| `child`         | `Widget?`               | Built once, then passed to the matching builder.                     |
+| `child`         | `Widget?`               | Passed to the matching builder or used as the fallback.                     |
 | `smallBuilder`  | `AdaptiveBuilder?`      | Layout for `ScreenSize.small`.                                       |
 | `mediumBuilder` | `AdaptiveBuilder?`      | Layout for `ScreenSize.medium`.                                      |
 | `largeBuilder`  | `AdaptiveBuilder?`      | Layout for `ScreenSize.large`.                                       |
@@ -219,6 +219,12 @@ Wrap the widget in `AdaptiveLayout` and provide `smallBuilder`, `mediumBuilder`,
 ### How do I change the default breakpoints?
 
 Either pass `BreakpointsQualifier(smallBreakpoint: ..., mediumBreakpoint: ...)` to one `AdaptiveLayout`, or wrap your app in `BreakpointsSetting` to change them everywhere. Constructor values take precedence over `BreakpointsSetting`, which takes precedence over the defaults of 400 and 600.
+
+### How do I preserve state across layout changes?
+
+If one builder returns `child` directly and another wraps it in `Center`, Flutter can recreate the child's `State` when the window crosses a breakpoint. Even a `const` child can lose its local state.
+
+For a form, keep the input data or controllers in a parent above `AdaptiveLayout`. To move an entire stateful subtree between layouts in the same frame, create a `final` key such as `final _pageKey = GlobalKey();` on the parent’s `State`, outside `build`. Pass `MyHomePage(key: _pageKey)` as the child and include it exactly once in each layout. The [counter example](https://github.com/nerdy-pro/flutter-adaptive-layout/blob/main/example/lib/main.dart) uses this approach.
 
 ### Does the layout change when the device rotates?
 
