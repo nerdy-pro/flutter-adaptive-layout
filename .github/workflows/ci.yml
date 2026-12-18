@@ -38,10 +38,24 @@ jobs:
         run: flutter pub get
 
       - name: Analyze package
-        run: flutter analyze lib test
+        run: flutter analyze lib test tool
 
-      - name: Run package tests
-        run: flutter test
+      - name: Run package tests with coverage
+        run: flutter test --coverage --coverage-path build/coverage/raw.info
+
+      - name: Test coverage reporting
+        run: flutter test --no-pub tool/coverage_test.dart
+
+      - name: Report library coverage
+        run: dart tool/coverage.dart >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload library coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-coverage
+          path: build/coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Analyze example
         working-directory: example

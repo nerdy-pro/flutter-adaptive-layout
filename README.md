@@ -350,6 +350,22 @@ Flutter 3.3.9 is the first stable release that includes Dart 2.18.5. The previou
 
 Issues and pull requests are welcome on [GitHub](https://github.com/nerdy-pro/flutter-adaptive-layout). See [CHANGELOG.md](https://github.com/nerdy-pro/flutter-adaptive-layout/blob/main/CHANGELOG.md) for the release history.
 
+### Checking package test coverage
+
+On pull requests to `main`, open the **CI** run summary to see line coverage and missed line numbers for each library file. The **package-coverage** artifact contains `lcov.info` and is available for seven days. There is no minimum coverage percentage.
+
+To reproduce the report, run these commands from the repository root with Flutter 3.44.9.
+
+```sh
+flutter pub get
+flutter test --coverage --coverage-path build/coverage/raw.info
+dart tool/coverage.dart
+```
+
+The script prints the same summary and writes `build/coverage/lcov.info`. It counts only lines Flutter reports in the root `lib/`. The example suite runs separately.
+
+The [coverage script](https://github.com/nerdy-pro/flutter-adaptive-layout/blob/main/tool/coverage.dart) skips `generated/` directories, files with the standard Dart generated-code header and files ending in `.g.dart`, `.gen.dart`, `.gr.dart`, `.freezed.dart`, `.mocks.dart` or `.generated.dart`.
+
 ### Benchmarking layout rebuilds
 
 The [layout benchmark](https://github.com/nerdy-pro/flutter-adaptive-layout/tree/main/example/benchmark) measures builder calls and Flutter frame timings during resizes, category changes and keyboard inset updates. Run `./example/benchmark/run_macos.sh` from the repository root on macOS to compare your checkout with the recorded baseline. The example's widget tests check the same scenarios on every pull request.
