@@ -29,6 +29,8 @@ Pull requests also run the [minimum Flutter check](README.md#checking-the-minimu
 
 `test/adaptive_layout_test.dart` uses widget assertions to check live breakpoint updates, override precedence, fractional boundaries, custom qualifiers, and missing builders. Reuse the same `AdaptiveLayout` instance when testing inherited updates so a parent rebuild cannot mask a missed notification.
 
+`test/adaptive_layout_transition_test.dart` covers the optional category fade, including rapid changes, same-category updates, reduced motion and child state. Both constructors switch instantly by default. A positive `transitionDuration` fades in just the selected layout so a shared `GlobalKey` stays unique.
+
 `test/adaptive_layout_golden_test.dart` covers the three default screen sizes, rotation invariance, both inclusive breakpoint boundaries, a `BreakpointsQualifier` override, a `BreakpointsSetting` override, and the fallback to a bare `child` with nine golden images.
 
 Constraints the fixtures deliberately obey — preserve them when adding cases:

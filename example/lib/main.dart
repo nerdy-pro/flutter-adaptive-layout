@@ -38,6 +38,8 @@ class _MyAppState extends State<MyApp> {
           title: const Text('Flutter Demo Home Page'),
         ),
         body: AdaptiveLayout(
+          transitionDuration: const Duration(milliseconds: 200),
+          transitionCurve: Curves.easeInOut,
           smallBuilder: (context, child) => child!,
           mediumBuilder: (context, child) => Center(
             child: Material(

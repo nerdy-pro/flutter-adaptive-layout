@@ -2,7 +2,9 @@
 
 The counter uses `AdaptiveLayout` to switch between a full-width page and
 centered cards. Tap **Increment**, then resize the window across a breakpoint.
-The count should stay the same as the layout changes.
+The new layout fades in over 200 milliseconds. A stable `GlobalKey` keeps
+the counter state as its surrounding widgets change. With reduced motion
+enabled, the layout switches instantly.
 
 ## Build the Android example
 
