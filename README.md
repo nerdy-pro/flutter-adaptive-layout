@@ -5,7 +5,7 @@
 [![Pub Points](https://img.shields.io/pub/points/flutter_adaptive_layout)](https://pub.dev/packages/flutter_adaptive_layout/score)
 [![License](https://img.shields.io/github/license/nerdy-pro/flutter-adaptive-layout)](https://github.com/nerdy-pro/flutter-adaptive-layout/blob/main/LICENSE)
 
-**flutter_adaptive_layout is a Flutter package that builds a different widget layout for small, medium, and large screens.** Wrap a widget in `AdaptiveLayout`, give it one builder per screen size, and the package measures the device with `MediaQuery`, applies your breakpoints, and renders the matching variant — one responsive UI that fits phones, tablets, and desktops.
+**flutter_adaptive_layout chooses a small, medium, or large layout for a Flutter widget.** Use `AdaptiveLayout` for the whole screen or [`AdaptiveLayout.container`](#sizing-a-panel-by-available-width) for a panel that can resize independently.
 
 ```dart
 AdaptiveLayout(
@@ -22,6 +22,7 @@ AdaptiveLayout(
 - [Installation](#installation)
 - [Quick start](#quick-start)
 - [How screen size is decided](#how-screen-size-is-decided)
+- [Sizing a panel by available width](#sizing-a-panel-by-available-width)
 - [Changing the breakpoints](#changing-the-breakpoints)
 - [Writing a custom qualifier](#writing-a-custom-qualifier)
 - [API reference](#api-reference)
@@ -31,11 +32,11 @@ AdaptiveLayout(
 
 ## Why use it
 
-- **Screen-size-driven layouts.** Declare `smallBuilder`, `mediumBuilder`, and `largeBuilder` instead of scattering `if (width > 600)` checks through your widget tree.
-- **Breakpoints you control.** Defaults are 400 and 600 logical pixels; override them per widget or for the whole app.
+- **Independent layouts.** Give the page and each panel their own `smallBuilder`, `mediumBuilder`, and `largeBuilder`.
+- **Breakpoints you control.** Defaults are 400 and 600 logical pixels. Override them per widget or for the whole app.
 - **Share content across layouts.** Each builder receives the same `child` argument. [Preserve state across layout changes](#how-do-i-preserve-state-across-layout-changes) when the wrappers differ.
 - **Pluggable sizing logic.** Implement `ScreenSizeQualifier` to classify screens however your design system does.
-- **No dependencies.** Pure Flutter, built on `MediaQuery` — works on iOS, Android, web, macOS, Windows, and Linux.
+- **No extra dependencies.** Built with Flutter's `MediaQuery` and `LayoutBuilder` on iOS, Android, web, macOS, Windows, and Linux.
 
 ## Installation
 
@@ -49,7 +50,7 @@ Or add it to `pubspec.yaml` directly:
 
 ```yaml
 dependencies:
-  flutter_adaptive_layout: ^2.0.0
+  flutter_adaptive_layout: ^2.1.0
 ```
 
 Then import it:
@@ -128,11 +129,36 @@ Two details worth knowing:
 
 With the built-in qualifier, a keyboard inset change reruns the selected builder only if the builder subscribes to that change. To track the keyboard height, read `MediaQuery.of(context).viewInsets.bottom` inside the builder. Selecting another screen size or replacing the builder for the current size drops the previous builder’s subscriptions.
 
+## Sizing a panel by available width
+
+Use `AdaptiveLayout.container` when dragging a divider should change a panel's layout while the window stays the same size. Each panel uses `LayoutBuilder` to read the maximum width its parent allows (`BoxConstraints.maxWidth`) in logical pixels. A sidebar 320 logical pixels wide can use the small layout inside a large page.
+
+The default boundaries are inclusive. Widths up to 400 select small, widths above 400 through 600 select medium, and wider panels select large. Height has no effect, even when it is unbounded in a vertical list.
+
+This reading pane shows the article alone at widths up to 720 logical pixels. Wider panes add an outline alongside the article.
+
+```dart
+Widget readingPane(Widget article, Widget outline) {
+  return AdaptiveLayout.container(
+    mediumBreakpoint: 720,
+    largeBuilder: (context, child) => Row(
+      children: [
+        SizedBox(width: 200, child: outline),
+        Expanded(child: child!),
+      ],
+    ),
+    child: article,
+  );
+}
+```
+
+**Unbounded width selects large.** In a horizontal scroll view, give the pane a finite width with `SizedBox(width: 800, child: readingPane(article, outline))`. The `Expanded` in this example needs that limit.
+
 ## Changing the breakpoints
 
 ### Per widget
 
-Pass a configured `BreakpointsQualifier` to a single `AdaptiveLayout`:
+For a panel, pass `smallBreakpoint` or `mediumBreakpoint` directly to [`AdaptiveLayout.container`](#sizing-a-panel-by-available-width). For screen sizing, pass a configured `BreakpointsQualifier` to `AdaptiveLayout`.
 
 ```dart
 AdaptiveLayout(
@@ -149,7 +175,7 @@ AdaptiveLayout(
 
 ### For the whole app
 
-Wrap your widget tree in `BreakpointsSetting`, an `InheritedWidget` that every `AdaptiveLayout` below it will read:
+Wrap your widget tree in `BreakpointsSetting` to set the thresholds for both screen and container layouts.
 
 ```dart
 BreakpointsSetting(
@@ -163,13 +189,13 @@ BreakpointsSetting(
 
 Each breakpoint uses the first available value in this order.
 
-1. The values passed to `BreakpointsQualifier`'s constructor
+1. The value passed to `BreakpointsQualifier` or directly to `AdaptiveLayout.container`
 2. The nearest ancestor `BreakpointsSetting`
 3. The built-in defaults — `400` and `600`
 
 ### Valid breakpoints and upgrading from 1.x
 
-Starting in 2.0.0, `BreakpointsQualifier.qualify` checks the resolved pair every time it selects a layout. Both values must be finite and satisfy `0 <= smallBreakpoint <= mediumBreakpoint`. Invalid pairs throw `ArgumentError` in debug and release builds. The error reports both resolved values.
+Since 2.0.0, `BreakpointsQualifier` validates the resolved pair. The same rules apply to `AdaptiveLayout.container`. Both values must be finite and satisfy `0 <= smallBreakpoint <= mediumBreakpoint`. Invalid pairs throw `ArgumentError` in debug and release builds. The error reports both resolved values.
 
 For example, setting only `smallBreakpoint: 800` conflicts with the default medium threshold of 600. Set `mediumBreakpoint` to at least 800 as well, or inherit a suitable value from `BreakpointsSetting`.
 
@@ -179,7 +205,7 @@ For example, setting only `smallBreakpoint: 800` conflicts with the default medi
 
 ## Writing a custom qualifier
 
-Need to classify by width, by platform, by hinge state, or by anything else? Implement `ScreenSizeQualifier` and hand it to `AdaptiveLayout`:
+To classify by window width, platform, or hinge state, implement `ScreenSizeQualifier` and pass it to the default `AdaptiveLayout` constructor.
 
 ```dart
 class WidthQualifier extends ScreenSizeQualifier {
@@ -207,7 +233,7 @@ If a parent rebuilds frequently, reuse builders and qualifiers that read inherit
 
 | Type                      | Description                                                                                       |
 |---------------------------|---------------------------------------------------------------------------------------------------|
-| `AdaptiveLayout`          | Stateless widget that picks and builds a layout for the current screen size.                        |
+| `AdaptiveLayout`          | Stateless widget that chooses a layout by screen size or, with `AdaptiveLayout.container`, by available width. |
 | `AdaptiveBuilder`         | `Widget Function(BuildContext context, Widget? child)` — the signature of each builder.              |
 | `ScreenSize`              | Enum: `small`, `medium`, `large`.                                                                   |
 | `ScreenSizeQualifier`     | Abstract class with a single `ScreenSize qualify(BuildContext context)` method. The extension point. |
@@ -222,7 +248,9 @@ If a parent rebuilds frequently, reuse builders and qualifiers that read inherit
 | `smallBuilder`  | `AdaptiveBuilder?`      | Layout for `ScreenSize.small`.                                       |
 | `mediumBuilder` | `AdaptiveBuilder?`      | Layout for `ScreenSize.medium`.                                      |
 | `largeBuilder`  | `AdaptiveBuilder?`      | Layout for `ScreenSize.large`.                                       |
-| `qualifier`     | `ScreenSizeQualifier?`  | Sizing strategy. Defaults to `BreakpointsQualifier()`.               |
+| `qualifier`     | `ScreenSizeQualifier?`  | Only on `AdaptiveLayout()`. Defaults to `BreakpointsQualifier()`.      |
+| `smallBreakpoint` | `num?`                | Only on `AdaptiveLayout.container()`. Inclusive upper width for small. |
+| `mediumBreakpoint` | `num?`               | Only on `AdaptiveLayout.container()`. Inclusive upper width for medium. |
 
 ## FAQ
 
@@ -232,7 +260,7 @@ Wrap the widget in `AdaptiveLayout` and provide `smallBuilder`, `mediumBuilder`,
 
 ### How do I change the default breakpoints?
 
-Either pass `BreakpointsQualifier(smallBreakpoint: ..., mediumBreakpoint: ...)` to one `AdaptiveLayout`, or wrap your app in `BreakpointsSetting` to change them everywhere. Constructor values take precedence over `BreakpointsSetting`, which takes precedence over the defaults of 400 and 600.
+Set `smallBreakpoint` and `mediumBreakpoint` on `BreakpointsQualifier` for a screen or on `AdaptiveLayout.container` for a panel. Wrap your app in `BreakpointsSetting` to change the defaults for both.
 
 ### How do I preserve state across layout changes?
 
@@ -242,19 +270,19 @@ For a form, keep the input data or controllers in a parent above `AdaptiveLayout
 
 ### Does the layout change when the device rotates?
 
-No. Classification uses `MediaQuery.of(context).size.shortestSide`, which stays the same in portrait and landscape. A phone remains `ScreenSize.small` when rotated. To make layouts orientation-sensitive, implement a custom `ScreenSizeQualifier` that reads `size.width` instead.
+The default `AdaptiveLayout` uses `MediaQuery.of(context).size.shortestSide`, which stays the same when width and height swap. `AdaptiveLayout.container` can switch layouts if rotation changes the width available to the panel.
 
 ### What is the difference between this and `LayoutBuilder`?
 
-`LayoutBuilder` reports the constraints handed down by the parent widget, which may be far smaller than the display. `AdaptiveLayout` classifies the **device or window** via `MediaQuery`, so a widget nested deep inside your tree still knows it is running on a tablet. Use `LayoutBuilder` to fit an available box; use `AdaptiveLayout` to choose a layout for the device.
+`LayoutBuilder` gives you the parent's constraints. `AdaptiveLayout.container` uses it to select a builder by available width and handles breakpoints and the `child` fallback for you. Use `LayoutBuilder` directly for rules that need the full constraints, such as an aspect ratio. The default `AdaptiveLayout` measures the window via `MediaQuery` even inside a narrow panel.
 
 ### Do I have to provide all three builders?
 
-No. For each screen size your qualifier can return, provide the matching builder or a shared `child`. For example, if you provide only `largeBuilder` and the qualifier selects medium, `AdaptiveLayout` returns `child` if available. Otherwise it throws `UnimplementedError`.
+No. Both constructors use `child` when the selected builder is missing. If you provide only `largeBuilder`, for example, small and medium layouts show `child`. If `child` is also missing, the widget throws `UnimplementedError`.
 
 ### Does it work on web and desktop?
 
-Yes. It depends only on `MediaQuery`, so it works on every Flutter target. On web and desktop, the measured size is the window, meaning layouts respond as the user resizes the window.
+Yes. The default layout follows the window size. Container layouts follow the space each parent gives them.
 
 ## Gallery
 
@@ -262,7 +290,7 @@ The example app rendered at three screen sizes:
 
 | iPhone 14 (small) | iPad Mini (medium) | iPad Pro 12.9" (large) |
 |---|---|---|
-| ![flutter_adaptive_layout small screen layout on iPhone 14](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.0.0/img/iphone_14.png) | ![flutter_adaptive_layout medium screen layout on iPad Mini](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.0.0/img/ipad_mini.png) | ![flutter_adaptive_layout large screen layout on iPad Pro 12.9 inch](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.0.0/img/ipad_12_inch.png) |
+| ![flutter_adaptive_layout small screen layout on iPhone 14](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.0/img/iphone_14.png) | ![flutter_adaptive_layout medium screen layout on iPad Mini](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.0/img/ipad_mini.png) | ![flutter_adaptive_layout large screen layout on iPad Pro 12.9 inch](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.0/img/ipad_12_inch.png) |
 
 ## Compatibility
 

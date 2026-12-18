@@ -498,6 +498,147 @@ void main() {
     _expectSize(ScreenSize.large);
   });
 
+  group('AdaptiveLayout.container', () {
+    AdaptiveLayout panel({num? smallBreakpoint}) => AdaptiveLayout.container(
+          smallBreakpoint: smallBreakpoint,
+          smallBuilder: (_, __) =>
+              const SizedBox(key: ValueKey(ScreenSize.small)),
+          mediumBuilder: (_, __) =>
+              const SizedBox(key: ValueKey(ScreenSize.medium)),
+          largeBuilder: (_, __) =>
+              const SizedBox(key: ValueKey(ScreenSize.large)),
+        );
+
+    testWidgets('nested panels use local widths and leave the view intact',
+        (tester) async {
+      final inner =
+          AdaptiveLayout.container(smallBuilder: (_, __) => _layout());
+      final outer = AdaptiveLayout.container(
+        mediumBuilder: (_, __) =>
+            Center(child: SizedBox(width: 320, child: inner)),
+      );
+
+      await _pump(
+        tester,
+        Center(child: SizedBox(width: 500, height: 100, child: outer)),
+        width: 800,
+      );
+      // The ordinary AdaptiveLayout inside both panels still sees the view.
+      _expectSize(ScreenSize.large);
+    });
+
+    testWidgets('resizing a panel crosses inclusive boundaries at a fixed view',
+        (tester) async {
+      final layout = panel();
+      Future<void> resize(double width) => _pump(
+            tester,
+            Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: width),
+                child: layout,
+              ),
+            ),
+            width: 800,
+          );
+
+      await resize(400);
+      _expectSize(ScreenSize.small);
+      await resize(400.25);
+      _expectSize(ScreenSize.medium);
+      await resize(600);
+      _expectSize(ScreenSize.medium);
+      await resize(600.25);
+      _expectSize(ScreenSize.large);
+    });
+
+    testWidgets('rebuilds for width changes within a category but skips height',
+        (tester) async {
+      var calls = 0;
+      final layout = AdaptiveLayout.container(
+        mediumBuilder: (_, __) {
+          calls++;
+          return const SizedBox.shrink();
+        },
+      );
+      Future<void> resize(double width, double height) => _pump(
+            tester,
+            Center(
+                child: SizedBox(width: width, height: height, child: layout)),
+          );
+
+      await resize(450, 300);
+      expect(calls, 1);
+      await resize(450, 200);
+      expect(calls, 1);
+      await resize(475, 200);
+      expect(calls, 2);
+    });
+
+    testWidgets('handles unbounded axes without a MediaQuery', (tester) async {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(500, 300);
+      addTearDown(tester.view.reset);
+      final layout = panel();
+      Future<void> constrain(Axis axis) => tester.pumpWidget(
+            RawView(
+              view: tester.view,
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: UnconstrainedBox(constrainedAxis: axis, child: layout),
+              ),
+            ),
+            wrapWithView: false,
+          );
+
+      await constrain(Axis.horizontal);
+      _expectSize(ScreenSize.medium);
+      await constrain(Axis.vertical);
+      _expectSize(ScreenSize.large);
+    });
+
+    testWidgets('tracks inherited thresholds and validates the effective pair',
+        (tester) async {
+      final layout = panel(smallBreakpoint: 350);
+      Widget settings(num medium) => BreakpointsSetting(
+            smallScreenBreakpoint: 450,
+            mediumScreenBreakpoint: medium,
+            child: layout,
+          );
+
+      await _pump(tester, settings(500), width: 400);
+      _expectSize(ScreenSize.medium);
+      await _pump(tester, settings(375), width: 400);
+      _expectSize(ScreenSize.large);
+      await _pump(tester, settings(300), width: 400);
+      expect(tester.takeException(), isA<ArgumentError>());
+    });
+
+    testWidgets('keeps child state across screen, container and fallback',
+        (tester) async {
+      var calls = 0;
+      const screen = AdaptiveLayout(child: _Probe());
+      final layout = AdaptiveLayout.container(
+        mediumBreakpoint: 500.25,
+        mediumBuilder: (_, child) {
+          calls++;
+          return child!;
+        },
+        child: const _Probe(),
+      );
+
+      await _pump(tester, screen, width: 501);
+      final state = tester.state(find.byType(_Probe));
+      await _pump(tester, layout, width: 501);
+      expect(calls, 0);
+      expect(tester.state(find.byType(_Probe)), same(state));
+      await _pump(tester, layout, width: 500.25);
+      expect(calls, 1);
+      expect(tester.state(find.byType(_Probe)), same(state));
+      await _pump(tester, screen, width: 500.25);
+      expect(tester.state(find.byType(_Probe)), same(state));
+    });
+  });
+
   testWidgets('a custom qualifier selects the builder', (tester) async {
     await _pump(tester, _layout(_AlwaysLarge()));
     _expectSize(ScreenSize.large);

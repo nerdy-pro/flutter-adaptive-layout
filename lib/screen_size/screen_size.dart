@@ -1,6 +1,7 @@
-/// The layout category selected by a screen size qualifier.
+/// The layout category selected for a screen or container.
 ///
-/// The default qualifier measures the shortest side in logical pixels.
+/// Screen layouts use the shortest side by default. Container layouts use
+/// the maximum available width. Both measurements are in logical pixels.
 enum ScreenSize {
   /// The smallest layout category, up to 400 by default.
   small,
