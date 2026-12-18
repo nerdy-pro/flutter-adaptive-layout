@@ -122,6 +122,72 @@ void main() {
     expect(insets, [0, 120, 80]);
   });
 
+  testWidgets('replacing a builder at the same size drops its inset dependency',
+      (tester) async {
+    final insets = <double>[];
+    var plainCalls = 0;
+    final aware = AdaptiveLayout(
+      mediumBuilder: (context, child) {
+        insets.add(MediaQuery.of(context).viewInsets.bottom);
+        return child!;
+      },
+      child: const _Probe(),
+    );
+    final plain = AdaptiveLayout(
+      mediumBuilder: (_, child) {
+        plainCalls++;
+        return child!;
+      },
+      child: const _Probe(),
+    );
+
+    await _pump(tester, aware);
+    final state = tester.state(find.byType(_Probe));
+    expect(insets, [0]);
+
+    await _pump(tester, plain);
+    expect(plainCalls, 1);
+    expect(tester.state(find.byType(_Probe)), same(state));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 120);
+    await tester.pump();
+    expect(plainCalls, 1);
+
+    tester.view.physicalSize = const Size(525, 900);
+    await tester.pump();
+    expect(plainCalls, 2);
+
+    await _pump(tester, aware, width: 525);
+    expect(insets, [0, 120]);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 80);
+    await tester.pump();
+    expect(insets, [0, 120, 80]);
+    expect(tester.state(find.byType(_Probe)), same(state));
+  });
+
+  for (final custom in [false, true]) {
+    final sizing = custom ? 'custom' : 'default';
+    testWidgets(
+        'fresh inline builders keep children in place with $sizing sizing',
+        (tester) async {
+      final calls = <int>[];
+      Widget layout(int revision) => AdaptiveLayout(
+            qualifier: custom ? _AlwaysMedium() : null,
+            mediumBuilder: (_, child) {
+              calls.add(revision);
+              return child!;
+            },
+            child: const _Probe(),
+          );
+
+      await _pump(tester, layout(1));
+      final state = tester.state<_ProbeState>(find.byType(_Probe));
+      await _pump(tester, layout(2));
+      expect(calls, [1, 2]);
+      expect(tester.state(find.byType(_Probe)), same(state));
+      expect(state.deactivations, 0);
+    });
+  }
+
   testWidgets('switching qualifiers drops and restores sizing dependencies',
       (tester) async {
     final child = StatefulBuilder(builder: (_, __) => const SizedBox.shrink());
@@ -167,6 +233,47 @@ void main() {
     await _pump(tester, settings(defaults, 750), width: 700);
     expect(calls, [ScreenSize.medium, ScreenSize.large, ScreenSize.medium]);
     expect(tester.state(find.byWidget(child)), same(state));
+  });
+
+  testWidgets('reconfiguring the same qualifier type drops stale inset reads',
+      (tester) async {
+    final aware = _ConditionalInsetQualifier(useInsets: true);
+    final fixed = _ConditionalInsetQualifier(useInsets: false);
+    final calls = <ScreenSize>[];
+    AdaptiveBuilder record(ScreenSize size) => (_, child) {
+          calls.add(size);
+          return child!;
+        };
+    final small = record(ScreenSize.small);
+    final medium = record(ScreenSize.medium);
+    Widget layout(ScreenSizeQualifier qualifier) => AdaptiveLayout(
+          qualifier: qualifier,
+          smallBuilder: small,
+          mediumBuilder: medium,
+          child: const _Probe(),
+        );
+
+    await _pump(tester, layout(aware));
+    final state = tester.state(find.byType(_Probe));
+    expect(calls, [ScreenSize.medium]);
+    calls.clear();
+
+    await _pump(tester, layout(fixed));
+    expect(fixed.calls, 1);
+    expect(calls, [ScreenSize.medium]);
+    expect(tester.state(find.byType(_Probe)), same(state));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 120);
+    await tester.pump();
+    expect(fixed.calls, 1);
+    expect(calls, [ScreenSize.medium]);
+
+    calls.clear();
+    await _pump(tester, layout(aware));
+    expect(calls, [ScreenSize.small]);
+    tester.view.resetViewInsets();
+    await tester.pump();
+    expect(calls, [ScreenSize.small, ScreenSize.medium]);
+    expect(tester.state(find.byType(_Probe)), same(state));
   });
 
   testWidgets('inset-aware qualification stops when default sizing resumes',
@@ -404,6 +511,42 @@ void main() {
     );
     expect(tester.takeException(), isA<UnimplementedError>());
   });
+}
+
+class _Probe extends StatefulWidget {
+  const _Probe();
+
+  @override
+  State<_Probe> createState() => _ProbeState();
+}
+
+class _ProbeState extends State<_Probe> {
+  int deactivations = 0;
+
+  @override
+  void deactivate() {
+    deactivations++;
+    super.deactivate();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+class _ConditionalInsetQualifier implements ScreenSizeQualifier {
+  _ConditionalInsetQualifier({required this.useInsets});
+
+  final bool useInsets;
+  int calls = 0;
+
+  @override
+  ScreenSize qualify(BuildContext context) {
+    calls++;
+    if (useInsets && MediaQuery.of(context).viewInsets.bottom > 0) {
+      return ScreenSize.small;
+    }
+    return ScreenSize.medium;
+  }
 }
 
 class _InsetQualifier extends BreakpointsQualifier {
