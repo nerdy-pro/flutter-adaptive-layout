@@ -13,6 +13,7 @@ typedef AdaptiveBuilder = Widget Function(BuildContext context, Widget? child);
 ///
 /// By default, [BreakpointsQualifier] measures the shortest side of the view.
 /// Use [AdaptiveLayout.container] to adapt to a panel's available width.
+/// Set [transitionDuration] to fade in a new layout when its category changes.
 ///
 /// With [BreakpointsQualifier], changes to unrelated [MediaQuery] properties
 /// such as keyboard insets only rebuild the selected builder if it depends
@@ -42,6 +43,24 @@ class AdaptiveLayout extends StatelessWidget {
   /// [AdaptiveLayout.container].
   final ScreenSizeQualifier? qualifier;
 
+  /// How long to fade in a newly selected [ScreenSize].
+  ///
+  /// The first layout appears immediately. A positive duration enables the
+  /// fade unless [MediaQueryData.disableAnimations] is true or [TickerMode]
+  /// disables tickers. Without a [MediaQuery], the platform's motion setting
+  /// applies. The default [Duration.zero] switches immediately.
+  ///
+  /// Only the incoming layout stays mounted, so a shared [child] can safely
+  /// use a [GlobalKey]. Changes within a category leave a running fade alone.
+  /// Another category change restarts the fade for the latest layout.
+  final Duration transitionDuration;
+
+  /// The opacity curve for each fade enabled by [transitionDuration].
+  ///
+  /// Defaults to [Curves.easeOut]. Opacity stays between zero and one even
+  /// for curves that overshoot.
+  final Curve transitionCurve;
+
   final bool _useContainerWidth;
   final num? _smallBreakpoint;
   final num? _mediumBreakpoint;
@@ -57,6 +76,8 @@ class AdaptiveLayout extends StatelessWidget {
     this.smallBuilder,
     this.child,
     this.qualifier,
+    this.transitionDuration = Duration.zero,
+    this.transitionCurve = Curves.easeOut,
   })  : _useContainerWidth = false,
         _smallBreakpoint = null,
         _mediumBreakpoint = null;
@@ -79,6 +100,8 @@ class AdaptiveLayout extends StatelessWidget {
     this.mediumBuilder,
     this.smallBuilder,
     this.child,
+    this.transitionDuration = Duration.zero,
+    this.transitionCurve = Curves.easeOut,
     num? smallBreakpoint,
     num? mediumBreakpoint,
   })  : qualifier = null,
@@ -121,6 +144,8 @@ class _LayoutSelector extends StatefulWidget {
 class _LayoutSelectorState extends State<_LayoutSelector> {
   // Keep the output mounted when a different dependency reader takes over.
   final _contentKey = GlobalKey();
+  // Keep the fade across sizing strategy changes, only when opted in.
+  late final _fadeKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +153,7 @@ class _LayoutSelectorState extends State<_LayoutSelector> {
 
     Widget buildFor(ScreenSize size) {
       final builder = layout._builderFor(size);
-      return _DependencyReader(
+      final selection = _DependencyReader(
         key: _BuilderKey(size),
         source: builder,
         builder: (context) {
@@ -139,6 +164,13 @@ class _LayoutSelectorState extends State<_LayoutSelector> {
           }
           return KeyedSubtree(key: _contentKey, child: child);
         },
+      );
+      if (layout.transitionDuration <= Duration.zero) return selection;
+      return _CategoryFade(
+        key: _fadeKey,
+        size: size,
+        layout: layout,
+        child: selection,
       );
     }
 
@@ -163,6 +195,88 @@ class _LayoutSelectorState extends State<_LayoutSelector> {
       );
     }
     return _BreakpointSelector(layout, buildFor);
+  }
+}
+
+// A single live subtree allows builders to share a globally keyed child.
+// Read motion preferences here so they never subscribe the selected builder.
+class _CategoryFade extends StatefulWidget {
+  const _CategoryFade({
+    required super.key,
+    required this.size,
+    required this.layout,
+    required this.child,
+  });
+
+  final ScreenSize size;
+  final AdaptiveLayout layout;
+  final Widget child;
+
+  @override
+  State<_CategoryFade> createState() => _CategoryFadeState();
+}
+
+class _CategoryFadeState extends State<_CategoryFade>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  late final _opacity = AnimationController(vsync: this, value: 1);
+  bool _observingPlatform = false;
+
+  bool get _enabled =>
+      // Flutter 3.3.9 predates TickerMode.valuesOf.
+      // ignore: deprecated_member_use
+      TickerMode.of(context) &&
+      !(MediaQuery.maybeOf(context)?.disableAnimations ??
+          WidgetsBinding.instance.disableAnimations);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A standalone container can have no MediaQuery to report a change in
+    // motion preference while the fade is running.
+    final needsObserver = MediaQuery.maybeOf(context) == null;
+    if (needsObserver != _observingPlatform) {
+      _observingPlatform = needsObserver;
+      if (needsObserver) {
+        WidgetsBinding.instance.addObserver(this);
+      } else {
+        WidgetsBinding.instance.removeObserver(this);
+      }
+    }
+    if (!_enabled && _opacity.isAnimating) _opacity.value = 1;
+  }
+
+  @override
+  void didChangeAccessibilityFeatures() {
+    if (WidgetsBinding.instance.disableAnimations && _opacity.isAnimating) {
+      _opacity.value = 1;
+    }
+  }
+
+  @override
+  void didUpdateWidget(_CategoryFade oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.size != oldWidget.size && _enabled) {
+      _opacity
+        ..reset()
+        ..animateTo(
+          1,
+          duration: widget.layout.transitionDuration,
+          curve: widget.layout.transitionCurve,
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+        opacity: _opacity,
+        child: widget.child,
+      );
+
+  @override
+  void dispose() {
+    if (_observingPlatform) WidgetsBinding.instance.removeObserver(this);
+    _opacity.dispose();
+    super.dispose();
   }
 }
 

@@ -1,0 +1,274 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_adaptive_layout/flutter_adaptive_layout.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _duration = Duration(milliseconds: 400);
+const _quarter = Duration(milliseconds: 100);
+
+void main() {
+  testWidgets('category changes are immediate by default', (tester) async {
+    const fallback = SizedBox.shrink();
+    await _mount(
+      tester,
+      AdaptiveLayout(
+        mediumBuilder: (_, __) => const SizedBox.expand(),
+        child: fallback,
+      ),
+    );
+    expect(find.byWidget(fallback), findsNothing);
+    await _resize(tester, 700);
+    expect(find.byWidget(fallback), findsOneWidget);
+    expect(find.byType(FadeTransition), findsNothing);
+    expect(tester.binding.transientCallbackCount, 0);
+  });
+
+  testWidgets('only category changes start a fade, preserving compatible state',
+      (tester) async {
+    final calls = <ScreenSize>[];
+    AdaptiveBuilder record(ScreenSize size) => (_, child) {
+          calls.add(size);
+          return child!;
+        };
+    final child = StatefulBuilder(builder: (_, __) => const SizedBox.shrink());
+    await _mount(
+      tester,
+      AdaptiveLayout(
+        transitionDuration: _duration,
+        transitionCurve: Curves.easeIn,
+        mediumBuilder: record(ScreenSize.medium),
+        largeBuilder: record(ScreenSize.large),
+        child: child,
+      ),
+    );
+    final state = tester.state(find.byWidget(child));
+    expect(_opacity(tester), 1);
+    await _resize(tester, 550);
+    expect(_opacity(tester), 1);
+
+    await _resize(tester, 700);
+    expect(_opacity(tester), 0);
+    await tester.pump(_quarter);
+    expect(_opacity(tester), closeTo(Curves.easeIn.transform(0.25), 0.001));
+    await _resize(tester, 750);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 120);
+    await tester.pump(_quarter);
+    expect(_opacity(tester), closeTo(Curves.easeIn.transform(0.5), 0.001));
+    await tester.pump(_quarter * 2);
+    expect(_opacity(tester), 1);
+    expect(tester.state(find.byWidget(child)), same(state));
+    expect(calls, [
+      ScreenSize.medium,
+      ScreenSize.medium,
+      ScreenSize.large,
+      ScreenSize.large,
+    ]);
+  });
+
+  testWidgets('rapid changes keep one keyed child in the latest layout',
+      (tester) async {
+    final child = StatefulBuilder(
+      key: GlobalKey(),
+      builder: (_, __) => const SizedBox.shrink(),
+    );
+    await _mount(
+      tester,
+      AdaptiveLayout(
+        transitionDuration: _duration,
+        transitionCurve: Curves.linear,
+        smallBuilder: (_, child) => Center(child: child),
+        largeBuilder: (_, child) => Padding(
+          padding: const EdgeInsets.all(8),
+          child: child,
+        ),
+        child: child,
+      ),
+    );
+    final state = tester.state(find.byWidget(child));
+    await _resize(tester, 700);
+    await tester.pump(_quarter);
+    expect(find.byType(Padding), findsOneWidget);
+    expect(_opacity(tester), closeTo(0.25, 0.001));
+    await _resize(tester, 350);
+    expect(find.byType(Padding), findsNothing);
+    expect(find.byType(Center), findsOneWidget);
+    expect(_opacity(tester), 0);
+    await tester.pump(_quarter);
+    expect(_opacity(tester), closeTo(0.25, 0.001));
+    await _resize(tester, 500);
+    expect(find.byType(Center), findsNothing);
+    expect(_opacity(tester), 0);
+    expect(tester.state(find.byWidget(child)), same(state));
+    await tester.pumpAndSettle();
+    expect(_opacity(tester), 1);
+    expect(tester.state(find.byWidget(child)), same(state));
+  });
+
+  testWidgets('a custom qualifier can trigger a fade without resizing',
+      (tester) async {
+    await _mount(
+      tester,
+      AdaptiveLayout(
+        transitionDuration: _duration,
+        qualifier: const _InsetQualifier(),
+        smallBuilder: (_, __) => const Center(),
+        child: const SizedBox.shrink(),
+      ),
+    );
+    expect(find.byType(Center), findsNothing);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 120);
+    await tester.pump();
+    expect(find.byType(Center), findsOneWidget);
+    await tester.pump(_quarter);
+    expect(_opacity(tester), closeTo(Curves.easeOut.transform(0.25), 0.001));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('switching sizing strategies keeps a same-category fade running',
+      (tester) async {
+    final child = StatefulBuilder(builder: (_, __) => const SizedBox.shrink());
+    final screen = AdaptiveLayout(
+      transitionDuration: _duration,
+      transitionCurve: Curves.linear,
+      child: child,
+    );
+    final panel = AdaptiveLayout.container(
+      transitionDuration: _duration,
+      transitionCurve: Curves.linear,
+      child: child,
+    );
+
+    await _mount(tester, screen);
+    final state = tester.state(find.byWidget(child));
+    await _resize(tester, 700);
+    await tester.pump(_quarter);
+    expect(_opacity(tester), closeTo(0.25, 0.001));
+    await _mount(tester, panel, width: 700);
+    await tester.pump(_quarter);
+    expect(_opacity(tester), closeTo(0.5, 0.001));
+    await _mount(tester, screen, width: 700);
+    await tester.pump(_quarter);
+    expect(_opacity(tester), closeTo(0.75, 0.001));
+    expect(tester.state(find.byWidget(child)), same(state));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('containers follow platform motion settings without a MediaQuery',
+      (tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(800, 900);
+    addTearDown(tester.view.reset);
+    const panel = AdaptiveLayout.container(
+      transitionDuration: _duration,
+      transitionCurve: Curves.linear,
+      child: SizedBox.shrink(),
+    );
+    Future<void> resizePanel(double width) => tester.pumpWidget(
+          RawView(
+            view: tester.view,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Center(child: SizedBox(width: width, child: panel)),
+            ),
+          ),
+          wrapWithView: false,
+        );
+
+    await resizePanel(500);
+    await resizePanel(600);
+    expect(_opacity(tester), 1);
+    await resizePanel(601);
+    await tester.pump(_quarter);
+    expect(_opacity(tester), closeTo(0.25, 0.001));
+
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    await tester.pump();
+    expect(_opacity(tester), 1);
+    await resizePanel(500);
+    expect(_opacity(tester), 1);
+    expect(tester.binding.transientCallbackCount, 0);
+  });
+
+  void verifyDisabled(
+    String reason,
+    Widget Function(AdaptiveLayout layout, bool disabled) configure,
+  ) {
+    testWidgets('$reason stops an active fade and skips subsequent changes',
+        (tester) async {
+      final child =
+          StatefulBuilder(builder: (_, __) => const SizedBox.shrink());
+      final layout =
+          AdaptiveLayout(transitionDuration: _duration, child: child);
+      await _mount(tester, configure(layout, false));
+      final state = tester.state(find.byWidget(child));
+      await _resize(tester, 700);
+      await tester.pump(_quarter);
+      expect(_opacity(tester), inExclusiveRange(0, 1));
+
+      await _mount(tester, configure(layout, true), width: 700);
+      expect(_opacity(tester), 1);
+      expect(tester.binding.transientCallbackCount, 0);
+      await _resize(tester, 350);
+      expect(_opacity(tester), 1);
+      expect(tester.binding.transientCallbackCount, 0);
+      await _mount(tester, configure(layout, false), width: 350);
+      expect(_opacity(tester), 1);
+      expect(tester.state(find.byWidget(child)), same(state));
+      await _resize(tester, 500);
+      expect(_opacity(tester), 0);
+      await tester.pumpAndSettle();
+    });
+  }
+
+  verifyDisabled(
+      'zero duration',
+      (layout, disabled) =>
+          disabled ? AdaptiveLayout(child: layout.child) : layout);
+  verifyDisabled(
+      'reduced motion',
+      (layout, disabled) => Builder(
+            builder: (context) => MediaQuery(
+              data:
+                  MediaQuery.of(context).copyWith(disableAnimations: disabled),
+              child: layout,
+            ),
+          ));
+  verifyDisabled('muted TickerMode',
+      (layout, disabled) => TickerMode(enabled: !disabled, child: layout));
+}
+
+class _InsetQualifier extends ScreenSizeQualifier {
+  const _InsetQualifier();
+
+  @override
+  ScreenSize qualify(BuildContext context) =>
+      MediaQuery.of(context).viewInsets.bottom > 0
+          ? ScreenSize.small
+          : ScreenSize.medium;
+}
+
+double _opacity(WidgetTester tester) {
+  final fade = find.byType(FadeTransition);
+  return fade.evaluate().isEmpty
+      ? 1
+      : tester.widget<FadeTransition>(fade).opacity.value;
+}
+
+Future<void> _mount(WidgetTester tester, Widget layout,
+    {double width = 500}) async {
+  tester.view.devicePixelRatio = 1.0;
+  tester.view.physicalSize = Size(width, 900);
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MediaQuery.fromView(
+      view: tester.view,
+      child: Directionality(textDirection: TextDirection.ltr, child: layout),
+    ),
+  );
+}
+
+Future<void> _resize(WidgetTester tester, double width) async {
+  tester.view.physicalSize = Size(width, 900);
+  await tester.pump();
+}

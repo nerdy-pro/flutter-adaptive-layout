@@ -2,6 +2,7 @@
 
 * Added `AdaptiveLayout.container` to choose a layout by the maximum width a parent allows. Unbounded width selects the large layout. The default `AdaptiveLayout` still uses the shortest side of the screen.
 * Container layouts use the same inclusive breakpoints, inherited `BreakpointsSetting` and `child` fallback. Pass `smallBreakpoint` or `mediumBreakpoint` directly to the new constructor to override either threshold.
+* Both constructors now accept `transitionDuration` and `transitionCurve` to fade in the selected layout when its category changes. Transitions are off by default and respect reduced motion. Only the current layout stays mounted, so a shared child can use a stable `GlobalKey`.
 
 ## 2.0.0
 

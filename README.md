@@ -23,6 +23,7 @@ AdaptiveLayout(
 - [Quick start](#quick-start)
 - [How screen size is decided](#how-screen-size-is-decided)
 - [Sizing a panel by available width](#sizing-a-panel-by-available-width)
+- [Animating layout changes](#animating-layout-changes)
 - [Changing the breakpoints](#changing-the-breakpoints)
 - [Writing a custom qualifier](#writing-a-custom-qualifier)
 - [API reference](#api-reference)
@@ -154,6 +155,30 @@ Widget readingPane(Widget article, Widget outline) {
 
 **Unbounded width selects large.** In a horizontal scroll view, give the pane a finite width with `SizedBox(width: 800, child: readingPane(article, outline))`. The `Expanded` in this example needs that limit.
 
+## Animating layout changes
+
+Layouts switch instantly by default. Set a positive `transitionDuration` on `AdaptiveLayout` or `AdaptiveLayout.container` to fade in the newly selected layout. For example, this panel adds padding when its width passes 600 logical pixels.
+
+```dart
+Widget articlePanel(Widget article) {
+  return AdaptiveLayout.container(
+    transitionDuration: const Duration(milliseconds: 200),
+    transitionCurve: Curves.easeInOut,
+    largeBuilder: (context, child) => Padding(
+      padding: const EdgeInsets.all(24),
+      child: child,
+    ),
+    child: article,
+  );
+}
+```
+
+The first layout appears immediately. Resizing within the same `ScreenSize` leaves a running fade alone. Crossing another breakpoint during a fade immediately selects the latest layout and restarts the fade. A builder selected by a custom qualifier and the `child` fallback follow the same rules.
+
+Only the selected layout is mounted. Compatible children keep their state, but adding or removing a wrapper such as `Padding` can recreate the child's `State`. To [preserve state across layout changes](#how-do-i-preserve-state-across-layout-changes), keep the data above the layout or give the shared child a stable `GlobalKey`. The [counter example](https://github.com/nerdy-pro/flutter-adaptive-layout/blob/main/example/lib/main.dart) uses a key so the count survives each fade.
+
+Setting `transitionDuration` to `Duration.zero`, enabling `MediaQueryData.disableAnimations` or disabling `TickerMode` makes the current layout fully visible immediately. A panel without a `MediaQuery` follows the platform's reduced-motion setting.
+
 ## Changing the breakpoints
 
 ### Per widget
@@ -248,6 +273,8 @@ If a parent rebuilds frequently, reuse builders and qualifiers that read inherit
 | `smallBuilder`  | `AdaptiveBuilder?`      | Layout for `ScreenSize.small`.                                       |
 | `mediumBuilder` | `AdaptiveBuilder?`      | Layout for `ScreenSize.medium`.                                      |
 | `largeBuilder`  | `AdaptiveBuilder?`      | Layout for `ScreenSize.large`.                                       |
+| `transitionDuration` | `Duration`          | Fade duration on a category change. Defaults to `Duration.zero` (instant). |
+| `transitionCurve` | `Curve`                | Opacity curve for the fade. Defaults to `Curves.easeOut`. |
 | `qualifier`     | `ScreenSizeQualifier?`  | Only on `AdaptiveLayout()`. Defaults to `BreakpointsQualifier()`.      |
 | `smallBreakpoint` | `num?`                | Only on `AdaptiveLayout.container()`. Inclusive upper width for small. |
 | `mediumBreakpoint` | `num?`               | Only on `AdaptiveLayout.container()`. Inclusive upper width for medium. |
