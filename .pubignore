@@ -19,6 +19,8 @@ migrate_working_dir/
 .packages
 build/
 
-# Repository instructions
+# Repository instructions and CI tooling
 /AGENTS.md
 /CLAUDE.md
+/tool/coverage.dart
+/tool/coverage_test.dart

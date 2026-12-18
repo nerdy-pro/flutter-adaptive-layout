@@ -10,8 +10,10 @@ Guidance for coding agents working in this repository.
 
 ```shell
 flutter pub get               # from the root; also resolves example/
-flutter analyze lib test      # analyze the package
+flutter analyze lib test tool # analyze the package and CI tooling
 flutter test                  # widget and golden tests for AdaptiveLayout
+flutter test --coverage --coverage-path build/coverage/raw.info && dart tool/coverage.dart
+flutter test --no-pub tool/coverage_test.dart # check coverage filtering and totals
 flutter test --plain-name "<name>" # a single case
 flutter test --update-goldens # rewrite test/goldens/*.png after an intentional change
 (cd example && flutter analyze lib test && flutter test) # check the example app and web demo
@@ -24,7 +26,9 @@ flutter pub publish --dry-run
 
 `example/lib/demo/main.dart` is a separate entry point for the [web playground](example/README.md#interactive-web-demo). Keep the simulated dimensions independent of the browser window. The selected `AdaptiveLayout` builder supplies both the gallery and the category badge. The Web demo workflow runs `example/test/demo_test.dart` in Chrome and builds the release bundle on relevant pull requests. Only a manual run from `main` deploys the site.
 
-Pull requests targeting `main` and pushes of `vX.Y.Z` tags both run `flutter analyze lib test` and `flutter test` from the package root and from `example/`. These test jobs use `ubuntu-latest` with Flutter pinned to 3.44.9. The pin exists to keep goldens stable — bump it only alongside regenerated goldens.
+Pull requests targeting `main` and pushes of `vX.Y.Z` tags both analyze and test the package and `example/`. These test jobs use `ubuntu-latest` with Flutter pinned to 3.44.9. The pin exists to keep goldens stable — bump it only alongside regenerated goldens.
+
+On pull requests, the package test run also collects [line coverage](README.md#checking-package-test-coverage). `tool/coverage.dart` filters that run to hand-written library code and produces the CI summary and `build/coverage/lcov.info`. Keep example coverage separate.
 
 Pull requests also run the [minimum Flutter check](README.md#checking-the-minimum-flutter-version). It reads the lower bound from `environment.flutter` in the root `pubspec.yaml`, analyzes both `lib/` directories and builds the example bundle. Keep this check independent of the golden test pin.
 
