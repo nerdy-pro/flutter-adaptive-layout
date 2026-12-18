@@ -1,5 +1,7 @@
 ## 2.0.0
 
+* The built-in qualifier now skips builder calls for unrelated media changes such as keyboard insets. Builders and custom qualifiers still respond to their own dependencies.
+* Added const constructors for `BreakpointsQualifier` and `ScreenSizeQualifier`.
 * **Breaking change** — `BreakpointsQualifier.qualify` now throws `ArgumentError` in all build modes if either resolved breakpoint is negative or non-finite, or if the small breakpoint exceeds the medium breakpoint.
 * To skip medium, set both breakpoints to the previous small threshold. To skip small on positive surfaces, set the small breakpoint to zero. Use a custom `ScreenSizeQualifier` for layouts that previously relied on infinity.
 * Defaults, override precedence and inclusive boundaries are unchanged.

@@ -3,6 +3,113 @@ import 'package:flutter_adaptive_layout/flutter_adaptive_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('default sizing ignores insets but tracks size and breakpoints',
+      (tester) async {
+    final calls = <ScreenSize>[];
+    AdaptiveBuilder record(ScreenSize size) => (_, __) {
+          calls.add(size);
+          return const SizedBox.shrink();
+        };
+
+    final layout = AdaptiveLayout(
+      smallBuilder: record(ScreenSize.small),
+      mediumBuilder: record(ScreenSize.medium),
+      largeBuilder: record(ScreenSize.large),
+    );
+    Widget settings(int medium) => BreakpointsSetting(
+          smallScreenBreakpoint: 400,
+          mediumScreenBreakpoint: medium,
+          child: layout,
+        );
+
+    await _pump(tester, settings(600));
+    expect(calls, [ScreenSize.medium]);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 120);
+    await tester.pump();
+    expect(calls, [ScreenSize.medium]);
+
+    tester.view.physicalSize = const Size(700, 900);
+    await tester.pump();
+    expect(calls, [ScreenSize.medium, ScreenSize.large]);
+
+    await _pump(tester, settings(750), width: 700);
+    expect(calls, [ScreenSize.medium, ScreenSize.large, ScreenSize.medium]);
+  });
+
+  testWidgets('explicit breakpoints ignore masked changes but track resizes',
+      (tester) async {
+    var calls = 0;
+    final layout = AdaptiveLayout(
+      qualifier: const BreakpointsQualifier(smallBreakpoint: 300),
+      mediumBuilder: (_, __) {
+        calls++;
+        return const SizedBox.shrink();
+      },
+    );
+    Widget settings(num small) => BreakpointsSetting(
+          smallScreenBreakpoint: small,
+          mediumScreenBreakpoint: 600,
+          child: layout,
+        );
+
+    await _pump(tester, settings(400));
+    expect(calls, 1);
+    await _pump(tester, settings(550));
+    expect(calls, 1);
+    tester.view.physicalSize = const Size(525, 900);
+    await tester.pump();
+    expect(calls, 2);
+  });
+
+  testWidgets('a builder reading insets still responds to changes',
+      (tester) async {
+    final insets = <double>[];
+    await _pump(
+      tester,
+      AdaptiveLayout(
+        mediumBuilder: (context, _) {
+          insets.add(MediaQuery.of(context).viewInsets.bottom);
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+    expect(insets, [0]);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 120);
+    await tester.pump();
+    expect(insets, [0, 120]);
+  });
+
+  testWidgets('a custom qualifier can select a layout by insets',
+      (tester) async {
+    await _pump(tester, _layout(_InsetQualifier()));
+    _expectSize(ScreenSize.large);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 120);
+    await tester.pump();
+    _expectSize(ScreenSize.small);
+  });
+
+  testWidgets('a parent can replace the builder and child at the same size',
+      (tester) async {
+    const first = SizedBox(key: Key('first'));
+    const second = SizedBox(key: Key('second'));
+    await _pump(
+      tester,
+      AdaptiveLayout(mediumBuilder: (_, child) => child!, child: first),
+    );
+    expect(find.byWidget(first), findsOneWidget);
+
+    await _pump(
+      tester,
+      AdaptiveLayout(
+          mediumBuilder: (_, child) => Center(child: child), child: second),
+    );
+    expect(find.byWidget(first), findsNothing);
+    expect(tester.widget<Center>(find.byType(Center)).child, same(second));
+  });
+
   testWidgets('changes to either inherited breakpoint update the same layout',
       (tester) async {
     final layout = _layout();
@@ -29,7 +136,7 @@ void main() {
     final tree = BreakpointsSetting(
       smallScreenBreakpoint: 350,
       mediumScreenBreakpoint: 550,
-      child: _layout(BreakpointsQualifier(smallBreakpoint: 450)),
+      child: _layout(const BreakpointsQualifier(smallBreakpoint: 450)),
     );
 
     await _pump(tester, tree, width: 425);
@@ -43,7 +150,7 @@ void main() {
     final tree = BreakpointsSetting(
       smallScreenBreakpoint: 450,
       mediumScreenBreakpoint: 650,
-      child: _layout(BreakpointsQualifier(mediumBreakpoint: 550)),
+      child: _layout(const BreakpointsQualifier(mediumBreakpoint: 550)),
     );
 
     await _pump(tester, tree, width: 425);
@@ -81,9 +188,9 @@ void main() {
 
     testWidgets('rejects reversed explicit, default and inherited pairs',
         (tester) async {
-      final explicit =
+      const explicit =
           BreakpointsQualifier(smallBreakpoint: 700, mediumBreakpoint: 600);
-      final partial = BreakpointsQualifier(smallBreakpoint: 700);
+      const partial = BreakpointsQualifier(smallBreakpoint: 700);
       await _pump(tester, _layout(explicit));
       expect(tester.takeException(), isA<ArgumentError>());
 
@@ -95,7 +202,7 @@ void main() {
         BreakpointsSetting(
           smallScreenBreakpoint: 300,
           mediumScreenBreakpoint: 450,
-          child: _layout(BreakpointsQualifier(smallBreakpoint: 500)),
+          child: _layout(const BreakpointsQualifier(smallBreakpoint: 500)),
         ),
       );
       expect(
@@ -116,7 +223,7 @@ void main() {
         BreakpointsSetting(
           smallScreenBreakpoint: double.nan,
           mediumScreenBreakpoint: 600,
-          child: _layout(BreakpointsQualifier(smallBreakpoint: 0)),
+          child: _layout(const BreakpointsQualifier(smallBreakpoint: 0)),
         ),
         width: 300,
       );
@@ -125,7 +232,7 @@ void main() {
 
     testWidgets('fractional thresholds include their upper boundaries',
         (tester) async {
-      final layout = _layout(BreakpointsQualifier(
+      final layout = _layout(const BreakpointsQualifier(
         smallBreakpoint: 450.25,
         mediumBreakpoint: 650.25,
       ));
@@ -137,7 +244,7 @@ void main() {
 
     testWidgets('equal breakpoints keep the boundary small and skip medium',
         (tester) async {
-      final layout = _layout(BreakpointsQualifier(smallBreakpoint: 600));
+      final layout = _layout(const BreakpointsQualifier(smallBreakpoint: 600));
       await _pump(tester, layout, width: 600);
       _expectSize(ScreenSize.small);
       await _pump(tester, layout, width: 600.25);
@@ -167,6 +274,14 @@ void main() {
     );
     expect(tester.takeException(), isA<UnimplementedError>());
   });
+}
+
+class _InsetQualifier extends BreakpointsQualifier {
+  @override
+  ScreenSize qualify(BuildContext context) =>
+      MediaQuery.of(context).viewInsets.bottom > 0
+          ? ScreenSize.small
+          : ScreenSize.large;
 }
 
 class _AlwaysLarge implements ScreenSizeQualifier {
