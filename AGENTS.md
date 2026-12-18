@@ -57,7 +57,7 @@ Goldens are rendered by the host's Skia build, so they are committed as the refe
 
 Comparison is against `MediaQuery.of(context).size.shortestSide` and uses `<=`, so a breakpoint value belongs to the *smaller* bucket. Using `shortestSide` is deliberate: rotating a device does not reclassify it.
 
-`AdaptiveLayout` defaults to `const BreakpointsQualifier()`. On Flutter 3.3.9, `MediaQuery.sizeOf` is unavailable. The private selector filters unrelated notifications and keeps the selected builder’s inherited dependencies separate. Custom qualifiers read their own dependencies from the layout context.
+`AdaptiveLayout` defaults to `const BreakpointsQualifier()`. On Flutter 3.3.9, `MediaQuery.sizeOf` is unavailable. The private selector filters unrelated notifications and keeps the selected builder’s inherited dependencies separate. Custom qualifiers and selected builders read inherited dependencies in separate contexts. When the sizing strategy or screen category changes, keep compatible output mounted while replacing the previous dependency reader.
 
 ## Conventions
 

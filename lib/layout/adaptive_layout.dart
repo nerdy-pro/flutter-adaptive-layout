@@ -53,16 +53,7 @@ class AdaptiveLayout extends StatelessWidget {
   /// Throws [UnimplementedError] if both are missing, even if a builder for
   /// another [ScreenSize] is available.
   @override
-  Widget build(BuildContext context) {
-    final strategy = qualifier;
-    // Subclasses can use arbitrary dependencies, just like other custom
-    // qualifiers. Let them read those dependencies from the original context.
-    final customSize =
-        strategy == null || strategy.runtimeType == BreakpointsQualifier
-            ? null
-            : strategy.qualify(context);
-    return _LayoutSelector(this, customSize);
-  }
+  Widget build(BuildContext context) => _LayoutSelector(this);
 
   Widget _buildLayout(BuildContext context, ScreenSize screenSize) {
     final Widget? result;
@@ -85,34 +76,69 @@ class AdaptiveLayout extends StatelessWidget {
   }
 }
 
+class _BuilderKey extends ValueKey<ScreenSize> {
+  const _BuilderKey(super.value);
+}
+
 class _LayoutSelector extends StatefulWidget {
-  const _LayoutSelector(this.layout, this.customSize);
+  const _LayoutSelector(this.layout);
 
   final AdaptiveLayout layout;
-  final ScreenSize? customSize;
 
   @override
   State<_LayoutSelector> createState() => _LayoutSelectorState();
 }
 
 class _LayoutSelectorState extends State<_LayoutSelector> {
-  AdaptiveLayout? _layout;
-  Size? _size;
-  num? _small;
-  num? _medium;
-  Builder? _builder;
+  // Keep the output mounted when a different dependency reader takes over.
+  final _contentKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
     final layout = widget.layout;
-    final customSize = widget.customSize;
-    if (customSize != null) {
-      _layout = null;
-      _builder = null;
-      return Builder(
-          builder: (context) => layout._buildLayout(context, customSize));
-    }
+    final strategy = layout.qualifier ?? const BreakpointsQualifier();
 
+    // A new element drops the previous builder's inherited subscriptions.
+    Widget buildFor(ScreenSize size) => Builder(
+          key: _BuilderKey(size),
+          builder: (context) => KeyedSubtree(
+            key: _contentKey,
+            child: layout._buildLayout(context, size),
+          ),
+        );
+
+    // Custom strategies (including subclasses) can read arbitrary dependencies.
+    if (strategy.runtimeType != BreakpointsQualifier) {
+      return Builder(
+        key: ValueKey(strategy.runtimeType),
+        builder: (context) => buildFor(strategy.qualify(context)),
+      );
+    }
+    return _BreakpointSelector(layout, buildFor);
+  }
+}
+
+// Keep the MediaQuery subscription scoped to the built-in strategy.
+class _BreakpointSelector extends StatefulWidget {
+  const _BreakpointSelector(this.layout, this.buildFor);
+
+  final AdaptiveLayout layout;
+  final Widget Function(ScreenSize) buildFor;
+
+  @override
+  State<_BreakpointSelector> createState() => _BreakpointSelectorState();
+}
+
+class _BreakpointSelectorState extends State<_BreakpointSelector> {
+  AdaptiveLayout? _layout;
+  Size? _size;
+  num? _small;
+  num? _medium;
+  late Widget _builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = widget.layout;
     // Flutter 3.3 lacks MediaQuery.sizeOf. Filter unrelated notifications
     // here while the Builder tracks its own inherited dependencies.
     final size = MediaQuery.of(context).size;
@@ -132,10 +158,8 @@ class _LayoutSelectorState extends State<_LayoutSelector> {
       _size = size;
       _small = small;
       _medium = medium;
-      _builder = Builder(
-        builder: (context) => layout._buildLayout(context, screenSize),
-      );
+      _builder = widget.buildFor(screenSize);
     }
-    return _builder!;
+    return _builder;
   }
 }

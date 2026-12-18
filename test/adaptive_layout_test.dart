@@ -81,7 +81,95 @@ void main() {
     expect(insets, [0, 120]);
   });
 
-  testWidgets('a custom qualifier can select a layout by insets',
+  testWidgets('only the active builder responds to its inset dependencies',
+      (tester) async {
+    final child = StatefulBuilder(builder: (_, __) => const SizedBox.shrink());
+    final insets = <double>[];
+    var largeCalls = 0;
+    final layout = AdaptiveLayout(
+      mediumBuilder: (context, child) {
+        insets.add(MediaQuery.of(context).viewInsets.bottom);
+        return child!;
+      },
+      largeBuilder: (_, child) {
+        largeCalls++;
+        return child!;
+      },
+      child: child,
+    );
+
+    await _pump(tester, layout);
+    final state = tester.state(find.byWidget(child));
+    expect(insets, [0]);
+
+    tester.view.physicalSize = const Size(700, 900);
+    await tester.pump();
+    expect(largeCalls, 1);
+    expect(tester.state(find.byWidget(child)), same(state));
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 120);
+    await tester.pump();
+    expect(largeCalls, 1);
+    expect(insets, [0]);
+
+    tester.view.physicalSize = const Size(500, 900);
+    await tester.pump();
+    expect(insets, [0, 120]);
+    expect(tester.state(find.byWidget(child)), same(state));
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 80);
+    await tester.pump();
+    expect(insets, [0, 120, 80]);
+  });
+
+  testWidgets('switching qualifiers drops and restores sizing dependencies',
+      (tester) async {
+    final child = StatefulBuilder(builder: (_, __) => const SizedBox.shrink());
+    final calls = <ScreenSize>[];
+    AdaptiveBuilder record(ScreenSize size) => (_, child) {
+          calls.add(size);
+          return child!;
+        };
+    Widget layout(ScreenSizeQualifier? qualifier) => AdaptiveLayout(
+          qualifier: qualifier,
+          mediumBuilder: record(ScreenSize.medium),
+          largeBuilder: record(ScreenSize.large),
+          child: child,
+        );
+    Widget settings(Widget layout, int medium) => BreakpointsSetting(
+          smallScreenBreakpoint: 400,
+          mediumScreenBreakpoint: medium,
+          child: layout,
+        );
+
+    final defaults = layout(null);
+    await _pump(tester, settings(defaults, 600));
+    final state = tester.state(find.byWidget(child));
+    expect(calls, [ScreenSize.medium]);
+
+    await _pump(tester, settings(layout(_AlwaysMedium()), 600));
+    expect(calls, [ScreenSize.medium, ScreenSize.medium]);
+    expect(tester.state(find.byWidget(child)), same(state));
+    calls.clear();
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 120);
+    await tester.pump();
+    expect(calls, isEmpty);
+
+    await _pump(tester, settings(defaults, 600));
+    expect(calls, [ScreenSize.medium]);
+    expect(tester.state(find.byWidget(child)), same(state));
+
+    tester.view.physicalSize = const Size(700, 900);
+    await tester.pump();
+    expect(calls, [ScreenSize.medium, ScreenSize.large]);
+
+    await _pump(tester, settings(defaults, 750), width: 700);
+    expect(calls, [ScreenSize.medium, ScreenSize.large, ScreenSize.medium]);
+    expect(tester.state(find.byWidget(child)), same(state));
+  });
+
+  testWidgets('inset-aware qualification stops when default sizing resumes',
       (tester) async {
     await _pump(tester, _layout(_InsetQualifier()));
     _expectSize(ScreenSize.large);
@@ -89,6 +177,19 @@ void main() {
     tester.view.viewInsets = const FakeViewPadding(bottom: 120);
     await tester.pump();
     _expectSize(ScreenSize.small);
+
+    var calls = 0;
+    await _pump(
+      tester,
+      AdaptiveLayout(mediumBuilder: (_, __) {
+        calls++;
+        return const SizedBox.shrink();
+      }),
+    );
+    expect(calls, 1);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 80);
+    await tester.pump();
+    expect(calls, 1);
   });
 
   testWidgets('a parent can replace the builder and child at the same size',
@@ -282,6 +383,11 @@ class _InsetQualifier extends BreakpointsQualifier {
       MediaQuery.of(context).viewInsets.bottom > 0
           ? ScreenSize.small
           : ScreenSize.large;
+}
+
+class _AlwaysMedium implements ScreenSizeQualifier {
+  @override
+  ScreenSize qualify(BuildContext context) => ScreenSize.medium;
 }
 
 class _AlwaysLarge implements ScreenSizeQualifier {
