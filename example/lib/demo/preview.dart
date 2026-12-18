@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_adaptive_layout/flutter_adaptive_layout.dart';
 import 'package:flutter_adaptive_layout_example/demo/landscape.dart';
+import 'package:flutter_adaptive_layout_example/src/material.dart';
 
 /// Shows the same three destinations in the layout selected by [AdaptiveLayout].
 class TrailPreview extends StatelessWidget {

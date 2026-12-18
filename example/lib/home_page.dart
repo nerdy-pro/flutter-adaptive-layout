@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter_adaptive_layout_example/src/material.dart';
 
 class MyHomePage extends StatefulWidget {
   const MyHomePage({super.key});

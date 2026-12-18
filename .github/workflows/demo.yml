@@ -8,6 +8,7 @@ on:
       - lib/**
       - pubspec.yaml
       - example/lib/demo/**
+      - example/lib/src/material.dart
       - example/test/demo_test.dart
       - example/web/**
       - example/pubspec.yaml
