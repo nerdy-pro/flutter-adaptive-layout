@@ -1,6 +1,6 @@
 name: flutter_adaptive_layout
-description: Adaptive layout builder - you can easily build custom page layout that would depend on a screen size to choose the correct widget
-version: 2.0.0
+description: Choose a Flutter layout by screen size or available container width, with configurable breakpoints and a shared child.
+version: 2.1.0
 homepage: https://nerdy.pro/open-source/flutter-adaptive-layout
 repository: https://github.com/nerdy-pro/flutter-adaptive-layout
 

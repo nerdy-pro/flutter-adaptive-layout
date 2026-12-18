@@ -1,4 +1,5 @@
-/// Build layouts for different screen sizes with [AdaptiveLayout].
+/// Adapt to screen size with [AdaptiveLayout] or to the available width with
+/// [AdaptiveLayout.container].
 ///
 /// Use [BreakpointsSetting] to customize the default thresholds for a subtree
 /// or implement [ScreenSizeQualifier] to choose layouts by other criteria.

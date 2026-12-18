@@ -34,44 +34,46 @@ class BreakpointsQualifier extends ScreenSizeQualifier {
   /// Throws [ArgumentError] if the resolved breakpoints are negative,
   /// non-finite, or in descending order.
   @override
-  ScreenSize qualify(BuildContext context) =>
-      ResolvedBreakpoints.from(context, this).screenSize;
+  ScreenSize qualify(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    return ResolvedBreakpoints.from(
+      context,
+      smallBreakpoint: smallBreakpoint,
+      mediumBreakpoint: mediumBreakpoint,
+    ).classify(size.shortestSide);
+  }
 }
 
-/// Captures the view size and effective thresholds for [BreakpointsQualifier].
+/// Effective thresholds shared by screen and container layouts.
 class ResolvedBreakpoints {
-  final Size _size;
   final num _small;
   final num _medium;
 
-  const ResolvedBreakpoints._(this._size, this._small, this._medium);
+  const ResolvedBreakpoints._(this._small, this._medium);
 
-  /// Reads [MediaQuery] and [BreakpointsSetting] once for this selection.
+  /// Resolves each override against [BreakpointsSetting] and the defaults.
   factory ResolvedBreakpoints.from(
-      BuildContext context, BreakpointsQualifier qualifier) {
-    final size = MediaQuery.of(context).size;
+    BuildContext context, {
+    num? smallBreakpoint,
+    num? mediumBreakpoint,
+  }) {
     final settings = BreakpointsSetting._maybeOf(context);
     return ResolvedBreakpoints._(
-      size,
-      qualifier.smallBreakpoint ??
+      smallBreakpoint ??
           settings?.smallScreenBreakpoint ??
           _defaultSmallBreakpoint,
-      qualifier.mediumBreakpoint ??
+      mediumBreakpoint ??
           settings?.mediumScreenBreakpoint ??
           _defaultMediumBreakpoint,
     );
   }
 
-  /// Compares the full [Size] so even a same-category resize rebuilds.
+  /// Whether [other] has the same effective thresholds.
   bool matches(ResolvedBreakpoints? other) =>
-      other != null &&
-      _size == other._size &&
-      _small == other._small &&
-      _medium == other._medium;
+      other != null && _small == other._small && _medium == other._medium;
 
-  /// Validates the effective thresholds and classifies the [Size.shortestSide].
-  ScreenSize get screenSize {
-    final shortestSide = _size.shortestSide;
+  /// Validates the effective thresholds and classifies [extent] in logical pixels.
+  ScreenSize classify(double extent) {
     final smallBreakpoint = _small;
     final mediumBreakpoint = _medium;
     if (!smallBreakpoint.isFinite ||
@@ -85,20 +87,20 @@ class ResolvedBreakpoints {
       );
     }
 
-    if (shortestSide <= smallBreakpoint) {
+    if (extent <= smallBreakpoint) {
       return ScreenSize.small;
     }
-    if (shortestSide <= mediumBreakpoint) {
+    if (extent <= mediumBreakpoint) {
       return ScreenSize.medium;
     }
     return ScreenSize.large;
   }
 }
 
-/// Provides inherited breakpoints for [BreakpointsQualifier].
+/// Provides inherited breakpoints for [BreakpointsQualifier] and container layouts.
 ///
-/// [BreakpointsQualifier.qualify] validates the effective pair after applying
-/// any per-widget overrides.
+/// Both sizing strategies validate the effective pair after applying any
+/// per-widget overrides.
 class BreakpointsSetting extends InheritedWidget {
   /// The inclusive upper bound for [ScreenSize.small] in logical pixels.
   final num smallScreenBreakpoint;

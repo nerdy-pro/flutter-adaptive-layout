@@ -1,3 +1,8 @@
+## 2.1.0
+
+* Added `AdaptiveLayout.container` to choose a layout by the maximum width a parent allows. Unbounded width selects the large layout. The default `AdaptiveLayout` still uses the shortest side of the screen.
+* Container layouts use the same inclusive breakpoints, inherited `BreakpointsSetting` and `child` fallback. Pass `smallBreakpoint` or `mediumBreakpoint` directly to the new constructor to override either threshold.
+
 ## 2.0.0
 
 * The built-in qualifier now skips builder calls for unrelated media changes such as keyboard insets.

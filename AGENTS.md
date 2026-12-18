@@ -4,7 +4,7 @@ Guidance for coding agents working in this repository.
 
 ## What this is
 
-`flutter_adaptive_layout` — a published pub.dev package (see `homepage` in `pubspec.yaml`) that picks a widget layout based on the device's screen size. The library lives under `lib/`. The standalone Flutter app in `example/` depends on the package via a `path:` reference.
+`flutter_adaptive_layout` — a published pub.dev package (see `homepage` in `pubspec.yaml`) that picks a widget layout by screen size or available container width. The library lives under `lib/`. The standalone Flutter app in `example/` depends on the package via a `path:` reference.
 
 ## Commands
 
@@ -42,23 +42,23 @@ Goldens are rendered by the host's Skia build, so they are committed as the refe
 
 ## Architecture
 
-`AdaptiveLayout` uses a `ScreenSizeQualifier` to select the matching builder.
+`AdaptiveLayout` uses a `ScreenSizeQualifier` to select the matching builder. The opt-in `AdaptiveLayout.container` uses `LayoutBuilder` to read `BoxConstraints.maxWidth` without subscribing to `MediaQuery`. Unbounded width selects large.
 
 - `lib/layout/adaptive_layout.dart` — `AdaptiveLayout`, a `StatelessWidget`. Resolves `smallBuilder`/`mediumBuilder`/`largeBuilder` with a `builder?.call(context, child) ?? child` fallback, and throws `UnimplementedError` when both the matched builder and `child` are null. The selected builder receives `child`. Changing wrappers can recreate its state unless the caller preserves it.
 - `lib/qualifiers/screen_size_qualifier.dart` — the extension point. Any custom sizing strategy implements `ScreenSize qualify(BuildContext)` and is passed as `AdaptiveLayout.qualifier`.
 - `lib/qualifiers/breakpoints_qualifier.dart` — exports only `BreakpointsQualifier` and `BreakpointsSetting` to keep the resolver internal.
-- `lib/src/breakpoints.dart` — implements the default qualifier, inherited settings and the shared breakpoint resolver. The selector caches the full view size and both effective thresholds so resizes within one category still rebuild the layout.
+- `lib/src/breakpoints.dart` — implements the default qualifier, inherited settings and the shared breakpoint resolver. The selector caches both effective thresholds and either the full view size or the container width. Changes to these inputs rebuild the layout even within one category.
 - `lib/flutter_adaptive_layout.dart` — the barrel. It is the only public entrypoint; a new public type is invisible to consumers until exported here.
 
 ### Breakpoint resolution order
 
 `BreakpointsQualifier.qualify` and the built-in layout selector share the same resolution order. The first non-null value wins independently for each breakpoint.
 
-1. `smallBreakpoint` / `mediumBreakpoint` passed to the `BreakpointsQualifier` constructor
+1. `smallBreakpoint` / `mediumBreakpoint` passed to `BreakpointsQualifier` or `AdaptiveLayout.container`
 2. the nearest ancestor `BreakpointsSetting` (via `dependOnInheritedWidgetOfExactType`)
 3. the private `_defaultSmallBreakpoint` = 400 / `_defaultMediumBreakpoint` = 600
 
-Comparison is against `MediaQuery.of(context).size.shortestSide` and uses `<=`, so a breakpoint value belongs to the *smaller* bucket. Using `shortestSide` is deliberate: rotating a device does not reclassify it.
+Both comparisons use `<=`, so a breakpoint value belongs to the *smaller* bucket. Screen sizing uses `MediaQuery.of(context).size.shortestSide` to keep the category stable on rotation. Container sizing uses only the available width.
 
 `AdaptiveLayout` defaults to `const BreakpointsQualifier()`. On Flutter 3.3.9, `MediaQuery.sizeOf` is unavailable. The private selector filters unrelated notifications and keeps the selected builder’s inherited dependencies separate. Custom qualifiers and selected builders read inherited dependencies in separate contexts. When the sizing strategy or screen category changes, keep compatible output mounted while replacing the previous dependency reader.
 

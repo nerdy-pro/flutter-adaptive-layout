@@ -9,7 +9,10 @@ import 'package:flutter_adaptive_layout/src/breakpoints.dart';
 /// and the [AdaptiveLayout.child], which may be null.
 typedef AdaptiveBuilder = Widget Function(BuildContext context, Widget? child);
 
-/// Selects a builder for the [ScreenSize] returned by [qualifier].
+/// Selects a builder for the current [ScreenSize].
+///
+/// By default, [BreakpointsQualifier] measures the shortest side of the view.
+/// Use [AdaptiveLayout.container] to adapt to a panel's available width.
 ///
 /// With [BreakpointsQualifier], changes to unrelated [MediaQuery] properties
 /// such as keyboard insets only rebuild the selected builder if it depends
@@ -33,8 +36,15 @@ class AdaptiveLayout extends StatelessWidget {
   /// Builds the layout for [ScreenSize.small].
   final AdaptiveBuilder? smallBuilder;
 
-  /// Determines the [ScreenSize]. Defaults to [BreakpointsQualifier].
+  /// Determines the [ScreenSize] for screen-based layouts.
+  ///
+  /// Defaults to [BreakpointsQualifier]. Always null for
+  /// [AdaptiveLayout.container].
   final ScreenSizeQualifier? qualifier;
+
+  final bool _useContainerWidth;
+  final num? _smallBreakpoint;
+  final num? _mediumBreakpoint;
 
   /// Creates an adaptive layout with optional builders for each [ScreenSize].
   ///
@@ -47,7 +57,34 @@ class AdaptiveLayout extends StatelessWidget {
     this.smallBuilder,
     this.child,
     this.qualifier,
-  });
+  })  : _useContainerWidth = false,
+        _smallBreakpoint = null,
+        _mediumBreakpoint = null;
+
+  /// Chooses a layout using the width available from the parent.
+  ///
+  /// A [LayoutBuilder] compares [BoxConstraints.maxWidth] in logical pixels
+  /// against the inclusive breakpoints. Height does not affect the choice.
+  /// An unbounded width selects [ScreenSize.large]. To limit the width in a
+  /// horizontal scroll view, wrap this widget in a [SizedBox] with a width.
+  ///
+  /// [smallBreakpoint] and [mediumBreakpoint] independently override the
+  /// nearest [BreakpointsSetting]. The defaults are 400 and 600 respectively.
+  /// Invalid pairs throw [ArgumentError] as described by [BreakpointsQualifier].
+  /// If the matching builder is absent, the layout uses [child] or throws
+  /// [UnimplementedError].
+  const AdaptiveLayout.container({
+    super.key,
+    this.largeBuilder,
+    this.mediumBuilder,
+    this.smallBuilder,
+    this.child,
+    num? smallBreakpoint,
+    num? mediumBreakpoint,
+  })  : qualifier = null,
+        _useContainerWidth = true,
+        _smallBreakpoint = smallBreakpoint,
+        _mediumBreakpoint = mediumBreakpoint;
 
   /// Calls the matching builder or returns [child] if that builder is absent.
   ///
@@ -88,7 +125,6 @@ class _LayoutSelectorState extends State<_LayoutSelector> {
   @override
   Widget build(BuildContext context) {
     final layout = widget.layout;
-    final strategy = layout.qualifier ?? const BreakpointsQualifier();
 
     Widget buildFor(ScreenSize size) {
       final builder = layout._builderFor(size);
@@ -106,8 +142,19 @@ class _LayoutSelectorState extends State<_LayoutSelector> {
       );
     }
 
+    if (layout._useContainerWidth) {
+      return LayoutBuilder(
+        builder: (context, constraints) => _BreakpointSelector(
+          layout,
+          buildFor,
+          containerWidth: constraints.maxWidth,
+        ),
+      );
+    }
+
     // Custom strategies (including subclasses) can read arbitrary dependencies.
-    if (strategy.runtimeType != BreakpointsQualifier) {
+    final strategy = layout.qualifier;
+    if (strategy != null && strategy.runtimeType != BreakpointsQualifier) {
       return _DependencyReader(
         key: ValueKey(strategy.runtimeType),
         // Even equal instances can read different inherited values.
@@ -181,12 +228,13 @@ class _TrackingElement extends StatelessElement {
   }
 }
 
-// Keep the MediaQuery subscription scoped to the built-in strategy.
+// Keep the MediaQuery subscription scoped to screen-based sizing.
 class _BreakpointSelector extends StatefulWidget {
-  const _BreakpointSelector(this.layout, this.buildFor);
+  const _BreakpointSelector(this.layout, this.buildFor, {this.containerWidth});
 
   final AdaptiveLayout layout;
   final Widget Function(ScreenSize) buildFor;
+  final double? containerWidth;
 
   @override
   State<_BreakpointSelector> createState() => _BreakpointSelectorState();
@@ -194,20 +242,33 @@ class _BreakpointSelector extends StatefulWidget {
 
 class _BreakpointSelectorState extends State<_BreakpointSelector> {
   AdaptiveLayout? _layout;
+  Size? _viewSize;
+  double? _containerWidth;
   ResolvedBreakpoints? _inputs;
   late Widget _builder;
 
   @override
   Widget build(BuildContext context) {
     final layout = widget.layout;
-    // Flutter 3.3 lacks MediaQuery.sizeOf. Filter unrelated notifications
-    // here while the Builder tracks its own inherited dependencies.
-    final qualifier = (layout.qualifier as BreakpointsQualifier?) ??
-        const BreakpointsQualifier();
-    final inputs = ResolvedBreakpoints.from(context, qualifier);
-    if (!identical(layout, _layout) || !inputs.matches(_inputs)) {
-      _builder = widget.buildFor(inputs.screenSize);
+    // Only screen layouts subscribe to MediaQuery. Track the full view size
+    // for those layouts, and only the available width for containers.
+    final width = widget.containerWidth;
+    final viewSize = width == null ? MediaQuery.of(context).size : null;
+    final qualifier = layout.qualifier as BreakpointsQualifier?;
+    final inputs = ResolvedBreakpoints.from(
+      context,
+      smallBreakpoint: layout._smallBreakpoint ?? qualifier?.smallBreakpoint,
+      mediumBreakpoint: layout._mediumBreakpoint ?? qualifier?.mediumBreakpoint,
+    );
+    if (!identical(layout, _layout) ||
+        viewSize != _viewSize ||
+        width != _containerWidth ||
+        !inputs.matches(_inputs)) {
+      final extent = width ?? viewSize!.shortestSide;
+      _builder = widget.buildFor(inputs.classify(extent));
       _layout = layout;
+      _viewSize = viewSize;
+      _containerWidth = width;
       _inputs = inputs;
     }
     return _builder;
