@@ -7,16 +7,20 @@ const _defaultMediumBreakpoint = 600;
 
 /// Classifies the shortest side of the [MediaQuery] size in logical pixels.
 ///
+/// By default, a shortest side up to 400 is [ScreenSize.small], one above
+/// 400 and up to 600 is [ScreenSize.medium], and one above 600 is
+/// [ScreenSize.large]. Fractional values are compared without rounding.
+///
 /// Each breakpoint comes from the constructor, then the nearest
 /// [BreakpointsSetting], then the default for that breakpoint.
 /// Both resolved values must be finite and satisfy
 /// `0 <= smallBreakpoint <= mediumBreakpoint`. Equal values skip
 /// [ScreenSize.medium], with the shared boundary belonging to [ScreenSize.small].
 class BreakpointsQualifier extends ScreenSizeQualifier {
-  /// [ScreenSize.small] to [ScreenSize.medium] breakpoint size. Defaults to `400`
+  /// Overrides the inclusive upper bound for [ScreenSize.small].
   final num? smallBreakpoint;
 
-  /// [ScreenSize.medium] to [ScreenSize.large] breakpoint size. Defaults to `600`
+  /// Overrides the inclusive upper bound for [ScreenSize.medium].
   final num? mediumBreakpoint;
 
   /// Creates a qualifier with optional overrides for [BreakpointsSetting].
@@ -67,13 +71,13 @@ class BreakpointsQualifier extends ScreenSizeQualifier {
 /// [BreakpointsQualifier.qualify] validates the effective pair after applying
 /// any per-widget overrides.
 class BreakpointsSetting extends InheritedWidget {
-  /// [ScreenSize.small] to [ScreenSize.medium] breakpoint size. Defaults to `400`
+  /// The inclusive upper bound for [ScreenSize.small] in logical pixels.
   final num smallScreenBreakpoint;
 
-  /// [ScreenSize.medium] to [ScreenSize.large] breakpoint size. Defaults to `600`
+  /// The inclusive upper bound for [ScreenSize.medium] in logical pixels.
   final num mediumScreenBreakpoint;
 
-  /// Wrap your widget tree with [BreakpointsSetting] to override breakpoints for extracted [ScreenSize] qualificators.
+  /// Supplies both breakpoints to descendants of [child].
   const BreakpointsSetting({
     super.key,
     required super.child,
@@ -81,6 +85,7 @@ class BreakpointsSetting extends InheritedWidget {
     required this.mediumScreenBreakpoint,
   });
 
+  /// Notifies dependents when either breakpoint differs from [oldWidget].
   @override
   bool updateShouldNotify(BreakpointsSetting oldWidget) {
     return oldWidget.smallScreenBreakpoint != smallScreenBreakpoint ||

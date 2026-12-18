@@ -3,6 +3,8 @@
 * **Breaking change** — `BreakpointsQualifier.qualify` now throws `ArgumentError` in all build modes if either resolved breakpoint is negative or non-finite, or if the small breakpoint exceeds the medium breakpoint.
 * To skip medium, set both breakpoints to the previous small threshold. To skip small on positive surfaces, set the small breakpoint to zero. Use a custom `ScreenSizeQualifier` for layouts that previously relied on infinity.
 * Defaults, override precedence and inclusive boundaries are unchanged.
+* Corrected the minimum Flutter version to 3.3.9, the first stable release that bundles Dart 2.18.5. The Dart requirement is unchanged.
+* Documented fractional breakpoints and when a missing builder falls back to `child` or throws `UnimplementedError`.
 
 ## 1.1.0
 

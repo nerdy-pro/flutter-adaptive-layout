@@ -1,9 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_adaptive_layout/screen_size/screen_size.dart';
 
-/// An abstract class that has to be implemented if you would like to have your own logic of qualifying the device.
-/// See [BreakpointsQualifier] which is a default implementation
+/// Determines which [ScreenSize] an adaptive layout should use.
+///
+/// Implement this interface to classify by width, for example, instead of
+/// the shortest side used by the default `BreakpointsQualifier`.
 abstract class ScreenSizeQualifier {
-  /// The qualification has to be implemented here. Default ([BreakpointsQualifier]) implementation will simply extract the smallest side's size from the [MediaQuery] and apply breakpoints to it
+  /// Returns the [ScreenSize] for [context] on each layout build.
+  ///
+  /// Read inherited values such as [MediaQuery] through [context] so changes
+  /// trigger a rebuild.
   ScreenSize qualify(BuildContext context);
 }
