@@ -126,7 +126,7 @@ Two details worth knowing:
 - The upper bound is inclusive. With the defaults, 400 selects small, 400.25 and 600 select medium, and 600.25 selects large.
 - Using `shortestSide` rather than width is deliberate: **rotating a device does not change its screen size classification**, so a phone stays "small" in landscape instead of jumping to a tablet layout.
 
-With the built-in qualifier, a keyboard inset change alone does not rerun the selected builder when the layout and screen size stay the same. If your builder needs the keyboard height, read `MediaQuery.of(context).viewInsets.bottom` inside the builder. Flutter will then rebuild it when the insets change.
+With the built-in qualifier, a keyboard inset change alone does not rerun the selected builder when the layout and screen size stay the same. If your builder needs the keyboard height, read `MediaQuery.of(context).viewInsets.bottom` inside the builder. Flutter will then rebuild it when the insets change. Once a different screen size is selected, the previous builder’s inset dependency no longer triggers those rebuilds.
 
 ## Changing the breakpoints
 
