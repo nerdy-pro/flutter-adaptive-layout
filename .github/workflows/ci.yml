@@ -23,7 +23,7 @@ jobs:
 
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -50,7 +50,7 @@ jobs:
         run: dart tool/coverage.dart >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload library coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: package-coverage
           path: build/coverage/lcov.info
@@ -69,7 +69,7 @@ jobs:
       # golden mismatch. Without this they are lost with the runner.
       - name: Upload golden failures
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: golden-failures
           path: test/**/failures/**
@@ -82,7 +82,7 @@ jobs:
 
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # flutter-action needs an exact version, while pubspec.yaml declares a lower bound.
       - name: Read minimum Flutter version
