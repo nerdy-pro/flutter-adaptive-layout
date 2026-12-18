@@ -14,12 +14,15 @@ flutter analyze lib test      # analyze the package
 flutter test                  # widget and golden tests for AdaptiveLayout
 flutter test --plain-name "<name>" # a single case
 flutter test --update-goldens # rewrite test/goldens/*.png after an intentional change
-(cd example && flutter analyze lib test && flutter test) # check the example app
-cd example && flutter run     # the only runnable app in the repo
+(cd example && flutter analyze lib test && flutter test) # check the example app and web demo
+(cd example && flutter run)   # counter example
+(cd example && flutter run -d chrome --target lib/demo/main.dart) # interactive web demo
 flutter pub publish --dry-run
 ```
 
 `example/test/widget_test.dart` taps the Increment button and checks that the counter changes from 0 to 1 and survives resizing. Run it from the example directory.
+
+`example/lib/demo/main.dart` is a separate entry point for the [web playground](example/README.md#interactive-web-demo). Keep the simulated dimensions independent of the browser window. The selected `AdaptiveLayout` builder supplies both the gallery and the category badge. The Web demo workflow runs `example/test/demo_test.dart` in Chrome and builds the release bundle on relevant pull requests. Only a manual run from `main` deploys the site.
 
 Pull requests targeting `main` and pushes of `vX.Y.Z` tags both run `flutter analyze lib test` and `flutter test` from the package root and from `example/`. These test jobs use `ubuntu-latest` with Flutter pinned to 3.44.9. The pin exists to keep goldens stable — bump it only alongside regenerated goldens.
 

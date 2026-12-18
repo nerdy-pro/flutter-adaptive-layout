@@ -1,0 +1,64 @@
+name: Web demo
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/demo.yml
+      - lib/**
+      - pubspec.yaml
+      - example/lib/demo/**
+      - example/test/demo_test.dart
+      - example/web/**
+      - example/pubspec.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build web demo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.9
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - name: Test demo in Chrome
+        working-directory: example
+        run: flutter test --no-pub --platform chrome test/demo_test.dart
+
+      - name: Build for the repository path
+        working-directory: example
+        run: >-
+          flutter build web --release --no-pub --no-web-resources-cdn
+          --target lib/demo/main.dart --base-href /flutter-adaptive-layout/
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        with:
+          path: example/build/web
+
+  deploy:
+    name: Deploy web demo
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

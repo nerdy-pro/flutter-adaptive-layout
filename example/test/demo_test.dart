@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_adaptive_layout/flutter_adaptive_layout.dart';
+import 'package:flutter_adaptive_layout_example/demo/main.dart';
+import 'package:flutter_adaptive_layout_example/demo/preview.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _initial = Size(880, 560);
+
+Future<void> _open(WidgetTester tester,
+    {Size window = const Size(1366, 850)}) async {
+  addTearDown(tester.view.reset);
+  tester.view.devicePixelRatio = 1.0;
+  tester.view.physicalSize = window;
+  await tester.pumpWidget(const Playground());
+}
+
+Future<void> _tap(WidgetTester tester, String label) async {
+  final control = find.text(label);
+  await tester.ensureVisible(control);
+  await tester.tap(control);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _slide(WidgetTester tester, String name, double dx) async {
+  final slider = find.byKey(Key(name));
+  await tester.ensureVisible(slider);
+  await tester.drag(slider, Offset(dx, 0));
+  await tester.pumpAndSettle();
+}
+
+void _expectPreview(WidgetTester tester, Size size, ScreenSize category) {
+  final preview = find.byType(TrailPreview);
+  expect(tester.getSize(preview), size);
+  expect(tester.widget<TrailPreview>(preview).category, category);
+  final badge = tester.widget<Text>(find.byKey(const Key('category')));
+  expect(badge.data?.toLowerCase(), category.name);
+  expect(find.text('${size.width.toInt()} × ${size.height.toInt()}'),
+      findsOneWidget);
+}
+
+void main() {
+  testWidgets('shortcuts show both inclusive boundaries and one pixel above',
+      (tester) async {
+    await _open(tester);
+    for (final entry in const {
+      400: ScreenSize.small,
+      401: ScreenSize.medium,
+      600: ScreenSize.medium,
+      601: ScreenSize.large,
+    }.entries) {
+      await _tap(tester, '${entry.key}');
+      _expectPreview(tester, Size(880, entry.key.toDouble()), entry.value);
+
+      // Check the gallery itself reflows as the badge changes.
+      final columns = {
+        for (final title in ['Lake Louise', 'Monument Valley', 'Mount Fuji'])
+          tester.getTopLeft(find.text(title)).dx.round(),
+      };
+      expect(columns, hasLength(entry.value.index + 1));
+    }
+  });
+
+  testWidgets('rotation preserves screen size but can change container layout',
+      (tester) async {
+    await _open(tester);
+    _expectPreview(tester, _initial, ScreenSize.medium);
+    await _tap(tester, 'Rotate');
+    _expectPreview(tester, _initial.flipped, ScreenSize.medium);
+    await _tap(tester, 'Container');
+    _expectPreview(tester, _initial.flipped, ScreenSize.medium);
+    await _tap(tester, 'Rotate');
+    _expectPreview(tester, _initial, ScreenSize.large);
+    await _tap(tester, '600');
+    _expectPreview(tester, const Size(600, 560), ScreenSize.medium);
+    await _tap(tester, '601');
+    _expectPreview(tester, const Size(601, 560), ScreenSize.large);
+    await _tap(tester, 'Screen');
+    _expectPreview(tester, const Size(601, 560), ScreenSize.medium);
+  });
+
+  testWidgets('breakpoint sliders update the preview and shortcuts together',
+      (tester) async {
+    await _open(tester);
+
+    // The small limit stops at the medium limit, skipping medium.
+    await _slide(tester, 'small', 350);
+    _expectPreview(tester, _initial, ScreenSize.small);
+    await _tap(tester, '600');
+    _expectPreview(tester, const Size(880, 600), ScreenSize.small);
+    await _tap(tester, '601');
+    _expectPreview(tester, const Size(880, 601), ScreenSize.large);
+    await _slide(tester, 'medium', 350);
+    _expectPreview(tester, const Size(880, 601), ScreenSize.medium);
+    await _tap(tester, '1001');
+    _expectPreview(tester, const Size.square(1001), ScreenSize.large);
+    await _tap(tester, 'Reset');
+    _expectPreview(tester, _initial, ScreenSize.medium);
+    await _tap(tester, '401');
+    _expectPreview(tester, const Size(880, 401), ScreenSize.medium);
+  });
+
+  testWidgets('dragging the corner resizes the preview across categories',
+      (tester) async {
+    await _open(tester);
+    await tester.drag(
+        find.byKey(const Key('resize')), const Offset(-240, -240));
+    await tester.pumpAndSettle();
+    final size = tester.getSize(find.byType(TrailPreview));
+    expect(size.width, lessThan(_initial.width));
+    expect(size.height, lessThanOrEqualTo(400));
+    _expectPreview(tester, size, ScreenSize.small);
+    final width = tester.widget<Slider>(find.byKey(const Key('width')));
+    final height = tester.widget<Slider>(find.byKey(const Key('height')));
+    expect(Size(width.value, height.value), size);
+  });
+
+  testWidgets('a narrow browser keeps the preview visible with enlarged text',
+      (tester) async {
+    const window = Size(320, 640);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    await _open(tester, window: window);
+    _expectPreview(tester, _initial, ScreenSize.medium);
+    await _tap(tester, '400');
+    _expectPreview(tester, const Size(880, 400), ScreenSize.small);
+    final badge = tester.getRect(find.byKey(const Key('category')));
+    expect(badge.intersect(Offset.zero & window), badge);
+    await _tap(tester, 'Rotate');
+    _expectPreview(tester, const Size(400, 880), ScreenSize.small);
+    await _slide(tester, 'width', -300);
+    _expectPreview(tester, const Size(280, 880), ScreenSize.small);
+    await _slide(tester, 'height', -300);
+    _expectPreview(tester, const Size.square(280), ScreenSize.small);
+  });
+}
