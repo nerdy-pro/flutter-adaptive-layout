@@ -11,8 +11,8 @@ Guidance for coding agents working in this repository.
 ```shell
 flutter pub get               # from the root; also resolves example/
 flutter analyze lib test      # analyze the package
-flutter test                  # golden tests for AdaptiveLayout
-flutter test -n "<name>"      # a single case
+flutter test                  # widget and golden tests for AdaptiveLayout
+flutter test --plain-name "<name>" # a single case
 flutter test --update-goldens # rewrite test/goldens/*.png after an intentional change
 (cd example && flutter analyze lib test && flutter test) # check the example app
 cd example && flutter run     # the only runnable app in the repo
@@ -25,7 +25,9 @@ Pull requests targeting `main` and releases both run `flutter analyze lib test` 
 
 ## Testing
 
-`test/adaptive_layout_golden_test.dart` is the package suite: nine golden images covering the three default screen sizes, rotation invariance, both inclusive breakpoint boundaries, a `BreakpointsQualifier` override, a `BreakpointsSetting` override, and the fallback to a bare `child`.
+`test/adaptive_layout_test.dart` uses widget assertions to check live breakpoint updates, override precedence, fractional boundaries, custom qualifiers, and missing builders. Reuse the same `AdaptiveLayout` instance when testing inherited updates so a parent rebuild cannot mask a missed notification.
+
+`test/adaptive_layout_golden_test.dart` covers the three default screen sizes, rotation invariance, both inclusive breakpoint boundaries, a `BreakpointsQualifier` override, a `BreakpointsSetting` override, and the fallback to a bare `child` with nine golden images.
 
 Constraints the fixtures deliberately obey — preserve them when adding cases:
 
