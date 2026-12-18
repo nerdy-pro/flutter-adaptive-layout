@@ -306,6 +306,10 @@ Flutter 3.3.9 is the first stable release that includes Dart 2.18.5. The previou
 
 Issues and pull requests are welcome on [GitHub](https://github.com/nerdy-pro/flutter-adaptive-layout). See [CHANGELOG.md](https://github.com/nerdy-pro/flutter-adaptive-layout/blob/main/CHANGELOG.md) for the release history.
 
+### Benchmarking layout rebuilds
+
+The [layout benchmark](https://github.com/nerdy-pro/flutter-adaptive-layout/tree/main/example/benchmark) measures builder calls and Flutter frame timings during resizes, category changes and keyboard inset updates. Run `./example/benchmark/run_macos.sh` from the repository root on macOS to compare your checkout with the recorded baseline. The example's widget tests check the same scenarios on every pull request.
+
 ### Checking the minimum Flutter version
 
 The **Minimum Flutter SDK** job runs on pull requests to `main`. It reads `environment.flutter` from the root `pubspec.yaml` and builds the example against the local package. To reproduce the check on Linux, select the minimum Flutter SDK and run these commands from the repository root.
