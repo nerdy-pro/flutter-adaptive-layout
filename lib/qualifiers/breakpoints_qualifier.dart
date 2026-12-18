@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_adaptive_layout/qualifiers/screen_size_qualifier.dart';
 import 'package:flutter_adaptive_layout/screen_size/screen_size.dart';
 
