@@ -6,7 +6,7 @@ repository: https://github.com/nerdy-pro/flutter-adaptive-layout
 
 environment:
   sdk: '>=2.18.5 <4.0.0'
-  flutter: ">=1.17.0"
+  flutter: ">=3.3.9"
 
 dependencies:
   flutter:

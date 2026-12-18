@@ -123,7 +123,7 @@ The default `BreakpointsQualifier` reads `MediaQuery.of(context).size.shortestSi
 
 Two details worth knowing:
 
-- Comparisons are inclusive (`<=`), so a value exactly equal to a breakpoint belongs to the **smaller** bucket.
+- The upper bound is inclusive. With the defaults, 400 selects small, 400.25 and 600 select medium, and 600.25 selects large.
 - Using `shortestSide` rather than width is deliberate: **rotating a device does not change its screen size classification**, so a phone stays "small" in landscape instead of jumping to a tablet layout.
 
 ## Changing the breakpoints
@@ -246,7 +246,7 @@ No. Classification uses `MediaQuery.of(context).size.shortestSide`, which stays 
 
 ### Do I have to provide all three builders?
 
-No. Any builder can be omitted, and the `child` is used instead for that screen size. Providing neither a builder nor a `child` throws an `UnimplementedError`.
+No. For each screen size your qualifier can return, provide the matching builder or a shared `child`. For example, if you provide only `largeBuilder` and the qualifier selects medium, `AdaptiveLayout` returns `child` if available. Otherwise it throws `UnimplementedError`.
 
 ### Does it work on web and desktop?
 
@@ -265,8 +265,10 @@ The example app rendered at three screen sizes:
 | Requirement | Version              |
 |-------------|----------------------|
 | Dart SDK    | `>=2.18.5 <4.0.0`    |
-| Flutter     | `>=1.17.0`           |
+| Flutter     | `>=3.3.9`            |
 | Platforms   | iOS, Android, web, macOS, Windows, Linux |
+
+Flutter 3.3.9 is the first stable release that includes Dart 2.18.5. The previous Flutter minimum of 1.17.0 could never satisfy the package’s Dart requirement.
 
 ## Contributing
 

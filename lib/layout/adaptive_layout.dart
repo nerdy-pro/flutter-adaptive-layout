@@ -3,31 +3,38 @@ import 'package:flutter_adaptive_layout/qualifiers/breakpoints_qualifier.dart';
 import 'package:flutter_adaptive_layout/qualifiers/screen_size_qualifier.dart';
 import 'package:flutter_adaptive_layout/screen_size/screen_size.dart';
 
+/// Builds the layout for one [ScreenSize].
+///
+/// The selected builder receives the [BuildContext] of the [AdaptiveLayout]
+/// and its [AdaptiveLayout.child], which may be null.
 typedef AdaptiveBuilder = Widget Function(BuildContext context, Widget? child);
 
+/// Selects a builder for the [ScreenSize] returned by [qualifier].
+///
+/// The selected builder receives [child]. Changing the widgets around [child]
+/// can cause Flutter to recreate its [State]. To preserve input, keep the data
+/// above [AdaptiveLayout] or give the child a stable [GlobalKey] so it can
+/// move between layouts in the same frame.
 class AdaptiveLayout extends StatelessWidget {
-
-  /// [Widget] that would be wrapped by any of the builder-functions ([largeBuilder], [mediumBuilder] or [smallBuilder]) if provided.
+  /// The widget passed to the selected [AdaptiveBuilder] or used as a fallback.
   final Widget? child;
 
-  /// Function used for building a [ScreenSize.large] layout
+  /// Builds the layout for [ScreenSize.large].
   final AdaptiveBuilder? largeBuilder;
-  /// Function used for building a [ScreenSize.medium] layout
+
+  /// Builds the layout for [ScreenSize.medium].
   final AdaptiveBuilder? mediumBuilder;
-  /// Function used for building a [ScreenSize.small] layout
+
+  /// Builds the layout for [ScreenSize.small].
   final AdaptiveBuilder? smallBuilder;
-  /// Qualifier class instance that extracts the real [ScreenSize] from the device, defaults to [BreakpointsQualifier]
+
+  /// Determines the [ScreenSize]. Defaults to [BreakpointsQualifier].
   final ScreenSizeQualifier? qualifier;
 
-  /// Uses [qualifier] or the default [BreakpointsQualifier] to select a builder.
+  /// Creates an adaptive layout with optional builders for each [ScreenSize].
   ///
-  /// The selected builder receives [child]. Changing the widgets around [child]
-  /// can cause Flutter to recreate its [State]. To preserve input, keep the data
-  /// above [AdaptiveLayout] or give the child a stable [GlobalKey] so it can
-  /// move between layouts in the same frame.
-  ///
-  /// If the selected builder is missing, returns [child]. Throws an
-  /// [UnimplementedError] if both the selected builder and [child] are absent.
+  /// Provide [child] as a fallback for any size without a builder. Otherwise,
+  /// [build] throws [UnimplementedError] when that size is selected.
   const AdaptiveLayout({
     super.key,
     this.largeBuilder,
@@ -37,6 +44,10 @@ class AdaptiveLayout extends StatelessWidget {
     this.qualifier,
   });
 
+  /// Calls the matching builder or returns [child] if that builder is absent.
+  ///
+  /// Throws [UnimplementedError] if both are missing, even if a builder for
+  /// another [ScreenSize] is available.
   @override
   Widget build(BuildContext context) {
     final screenSize = (qualifier ?? BreakpointsQualifier()).qualify(context);
