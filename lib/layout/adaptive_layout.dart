@@ -5,11 +5,15 @@ import 'package:flutter_adaptive_layout/screen_size/screen_size.dart';
 
 /// Builds the layout for one [ScreenSize].
 ///
-/// The selected builder receives the [BuildContext] of the [AdaptiveLayout]
-/// and its [AdaptiveLayout.child], which may be null.
+/// The selected builder receives its own [BuildContext] below [AdaptiveLayout]
+/// and the [AdaptiveLayout.child], which may be null.
 typedef AdaptiveBuilder = Widget Function(BuildContext context, Widget? child);
 
 /// Selects a builder for the [ScreenSize] returned by [qualifier].
+///
+/// With [BreakpointsQualifier], changes to unrelated [MediaQuery] properties
+/// such as keyboard insets only rebuild the selected builder if it depends
+/// on those properties itself.
 ///
 /// The selected builder receives [child]. Changing the widgets around [child]
 /// can cause Flutter to recreate its [State]. To preserve input, keep the data
@@ -50,7 +54,17 @@ class AdaptiveLayout extends StatelessWidget {
   /// another [ScreenSize] is available.
   @override
   Widget build(BuildContext context) {
-    final screenSize = (qualifier ?? BreakpointsQualifier()).qualify(context);
+    final strategy = qualifier;
+    // Subclasses can use arbitrary dependencies, just like other custom
+    // qualifiers. Let them read those dependencies from the original context.
+    final customSize =
+        strategy == null || strategy.runtimeType == BreakpointsQualifier
+            ? null
+            : strategy.qualify(context);
+    return _LayoutSelector(this, customSize);
+  }
+
+  Widget _buildLayout(BuildContext context, ScreenSize screenSize) {
     final Widget? result;
     switch (screenSize) {
       case ScreenSize.small:
@@ -68,5 +82,60 @@ class AdaptiveLayout extends StatelessWidget {
           'Either a builder or child for screen size of $screenSize should return a value');
     }
     return result;
+  }
+}
+
+class _LayoutSelector extends StatefulWidget {
+  const _LayoutSelector(this.layout, this.customSize);
+
+  final AdaptiveLayout layout;
+  final ScreenSize? customSize;
+
+  @override
+  State<_LayoutSelector> createState() => _LayoutSelectorState();
+}
+
+class _LayoutSelectorState extends State<_LayoutSelector> {
+  AdaptiveLayout? _layout;
+  Size? _size;
+  num? _small;
+  num? _medium;
+  Builder? _builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = widget.layout;
+    final customSize = widget.customSize;
+    if (customSize != null) {
+      _layout = null;
+      _builder = null;
+      return Builder(
+          builder: (context) => layout._buildLayout(context, customSize));
+    }
+
+    // Flutter 3.3 lacks MediaQuery.sizeOf. Filter unrelated notifications
+    // here while the Builder tracks its own inherited dependencies.
+    final size = MediaQuery.of(context).size;
+    final settings =
+        context.dependOnInheritedWidgetOfExactType<BreakpointsSetting>();
+    final qualifier = (layout.qualifier as BreakpointsQualifier?) ??
+        const BreakpointsQualifier();
+    final small = qualifier.smallBreakpoint ?? settings?.smallScreenBreakpoint;
+    final medium =
+        qualifier.mediumBreakpoint ?? settings?.mediumScreenBreakpoint;
+    if (!identical(layout, _layout) ||
+        size != _size ||
+        small != _small ||
+        medium != _medium) {
+      final screenSize = qualifier.qualify(context);
+      _layout = layout;
+      _size = size;
+      _small = small;
+      _medium = medium;
+      _builder = Builder(
+        builder: (context) => layout._buildLayout(context, screenSize),
+      );
+    }
+    return _builder!;
   }
 }

@@ -126,6 +126,8 @@ Two details worth knowing:
 - The upper bound is inclusive. With the defaults, 400 selects small, 400.25 and 600 select medium, and 600.25 selects large.
 - Using `shortestSide` rather than width is deliberate: **rotating a device does not change its screen size classification**, so a phone stays "small" in landscape instead of jumping to a tablet layout.
 
+With the built-in qualifier, a keyboard inset change alone does not rerun the selected builder when the layout and screen size stay the same. If your builder needs the keyboard height, read `MediaQuery.of(context).viewInsets.bottom` inside the builder. Flutter will then rebuild it when the insets change.
+
 ## Changing the breakpoints
 
 ### Per widget
@@ -134,7 +136,7 @@ Pass a configured `BreakpointsQualifier` to a single `AdaptiveLayout`:
 
 ```dart
 AdaptiveLayout(
-  qualifier: BreakpointsQualifier(
+  qualifier: const BreakpointsQualifier(
     smallBreakpoint: 300,
     mediumBreakpoint: 700,
   ),
@@ -197,7 +199,7 @@ AdaptiveLayout(
 )
 ```
 
-`qualify` runs on every build, so keep the implementation cheap and free of side effects.
+A custom qualifier runs whenever `AdaptiveLayout` builds. Read inherited values through the supplied context to subscribe to changes, and keep `qualify` free of side effects.
 
 ## API reference
 

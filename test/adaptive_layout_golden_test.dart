@@ -79,7 +79,7 @@ void main() {
       await _pumpLayout(
         tester,
         surface: const Size(800, 1200),
-        qualifier: BreakpointsQualifier(
+        qualifier: const BreakpointsQualifier(
           smallBreakpoint: 900,
           mediumBreakpoint: 1000,
         ),

@@ -24,7 +24,7 @@ class BreakpointsQualifier extends ScreenSizeQualifier {
   final num? mediumBreakpoint;
 
   /// Creates a qualifier with optional overrides for [BreakpointsSetting].
-  BreakpointsQualifier({
+  const BreakpointsQualifier({
     this.smallBreakpoint,
     this.mediumBreakpoint,
   });

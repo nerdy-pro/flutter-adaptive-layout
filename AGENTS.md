@@ -40,7 +40,7 @@ Goldens are rendered by the host's Skia build, so they are committed as the refe
 
 ## Architecture
 
-Everything flows through one decision: `AdaptiveLayout.build` asks a `ScreenSizeQualifier` for a `ScreenSize`, then calls the matching builder.
+`AdaptiveLayout` uses a `ScreenSizeQualifier` to select the matching builder.
 
 - `lib/layout/adaptive_layout.dart` — `AdaptiveLayout`, a `StatelessWidget`. Resolves `smallBuilder`/`mediumBuilder`/`largeBuilder` with a `builder?.call(context, child) ?? child` fallback, and throws `UnimplementedError` when both the matched builder and `child` are null. The selected builder receives `child`. Changing wrappers can recreate its state unless the caller preserves it.
 - `lib/qualifiers/screen_size_qualifier.dart` — the extension point. Any custom sizing strategy implements `ScreenSize qualify(BuildContext)` and is passed as `AdaptiveLayout.qualifier`.
@@ -57,7 +57,7 @@ Everything flows through one decision: `AdaptiveLayout.build` asks a `ScreenSize
 
 Comparison is against `MediaQuery.of(context).size.shortestSide` and uses `<=`, so a breakpoint value belongs to the *smaller* bucket. Using `shortestSide` is deliberate: rotating a device does not reclassify it.
 
-Note that `AdaptiveLayout` constructs a fresh `BreakpointsQualifier()` on every build when no `qualifier` is given — qualifiers must stay cheap and stateless.
+`AdaptiveLayout` defaults to `const BreakpointsQualifier()`. On Flutter 3.3.9, `MediaQuery.sizeOf` is unavailable. The private selector filters unrelated notifications and keeps the selected builder’s inherited dependencies separate. Custom qualifiers read their own dependencies from the layout context.
 
 ## Conventions
 
