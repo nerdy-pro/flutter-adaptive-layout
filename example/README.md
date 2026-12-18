@@ -1,16 +1,28 @@
-# flutter_adaptive_layout_example
+# Adaptive layout counter
 
-A new Flutter project.
+The counter uses `AdaptiveLayout` to switch between a full-width page and
+centered cards. Tap **Increment**, then resize the window across a breakpoint.
+The count should stay the same as the layout changes.
 
-## Getting Started
+## Build the Android example
 
-This project is a starting point for a Flutter application.
+Use Flutter 3.44.9 and Android SDK Platform 36 with Build Tools 36.0.0 and
+NDK 28.2.13676358. The Gradle build works with JDK 17 or 21.
+Run `flutter doctor -v` to check which Java and Android SDK installations
+Flutter uses.
 
-A few resources to get you started if this is your first Flutter project:
+Run these commands from the repository root.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```sh
+flutter pub get
+cd example
+flutter build apk --debug --no-pub
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+The APK is written to `build/app/outputs/flutter-apk/app-debug.apk` under
+`example/`. To launch the app on a connected device or emulator, run
+`flutter run` from the same directory.
+
+The Android project pins Gradle 9.1.0, Android Gradle Plugin 9.0.1 and
+Kotlin 2.3.20. It targets Java 17 bytecode. These build tools apply only
+to the example. The package still supports Flutter 3.3.9.
