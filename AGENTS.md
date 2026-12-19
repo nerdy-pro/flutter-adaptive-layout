@@ -26,11 +26,13 @@ flutter pub publish --dry-run
 
 `example/lib/demo/main.dart` is a separate entry point for the [web playground](example/README.md#interactive-web-demo). Keep the simulated dimensions independent of the browser window. The selected `AdaptiveLayout` builder supplies both the gallery and the category badge. The Web demo workflow runs `example/test/demo_test.dart` in Chrome and builds the release bundle on relevant pull requests. Only a manual run from `main` deploys the site.
 
-Pull requests targeting `main` and pushes of `vX.Y.Z` tags both analyze and test the package and `example/`. These test jobs use `ubuntu-latest` with Flutter pinned to 3.44.9. The pin exists to keep goldens stable — bump it only alongside regenerated goldens.
+The **Analyze & test** job on pull requests targeting `main` and the **Publish to pub.dev** job on `vX.Y.Z` tags run the full package and example suites on `ubuntu-latest` with Flutter pinned to 3.44.9. The pin keeps goldens stable. Bump it only alongside regenerated goldens.
 
-On pull requests, the package test run also collects [line coverage](README.md#checking-package-test-coverage). `tool/coverage.dart` filters that run to hand-written library code and produces the CI summary and `build/coverage/lcov.info`. Keep example coverage separate.
+On pull requests, the pinned job also collects [line coverage](README.md#checking-package-test-coverage). `tool/coverage.dart` filters that run to hand-written library code and produces the CI summary and `build/coverage/lcov.info`. Keep example coverage separate.
 
 Pull requests also run the [minimum Flutter check](README.md#checking-the-minimum-flutter-version). It reads the lower bound from `environment.flutter` in the root `pubspec.yaml`, analyzes both `lib/` directories and builds the example bundle. Keep this check independent of the golden test pin.
+
+The [latest stable Flutter check](README.md#checking-the-latest-stable-flutter-sdk) follows the stable channel on pull requests. It analyzes the package, tooling, example and benchmarks. It runs the coverage tool and example suites and names the widget and transition test files explicitly to keep golden comparisons on the pinned SDK.
 
 ## Testing
 
