@@ -1,3 +1,7 @@
+## 2.1.2
+
+* Added fade duration and reduced-motion controls to the web playground. Try them in Screen or Container mode. The preview respects your device's reduced-motion setting.
+
 ## 2.1.1
 
 * Fixed a bug in `AdaptiveLayout` and `AdaptiveLayout.container` that let taps and clicks reach invisible controls during a fade. Controls now respond as soon as the layout becomes visible.

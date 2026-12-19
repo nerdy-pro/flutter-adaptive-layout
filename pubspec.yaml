@@ -1,6 +1,6 @@
 name: flutter_adaptive_layout
 description: Choose a Flutter layout by screen size or available container width, with configurable breakpoints, optional fades and a shared child.
-version: 2.1.1
+version: 2.1.2
 homepage: https://nerdy.pro/open-source/flutter-adaptive-layout
 repository: https://github.com/nerdy-pro/flutter-adaptive-layout
 
