@@ -7,7 +7,8 @@ const _quarter = Duration(milliseconds: 100);
 
 void main() {
   testWidgets('category changes are immediate by default', (tester) async {
-    const fallback = SizedBox.shrink();
+    var taps = 0;
+    final fallback = GestureDetector(onTap: () => taps++);
     await _mount(
       tester,
       AdaptiveLayout(
@@ -20,7 +21,79 @@ void main() {
     expect(find.byWidget(fallback), findsOneWidget);
     expect(find.byType(FadeTransition), findsNothing);
     expect(tester.binding.transientCallbackCount, 0);
+    await tester.tap(find.byWidget(fallback));
+    expect(taps, 1);
   });
+
+  for (final container in [false, true]) {
+    final mode = container ? 'container' : 'screen';
+    testWidgets('$mode ignores taps only while the layout is transparent',
+        (tester) async {
+      var taps = 0;
+      var builds = 0;
+      final child = StatefulBuilder(
+        builder: (_, __) => GestureDetector(onTap: () => taps++),
+      );
+      Widget large(BuildContext context, Widget? child) {
+        builds++;
+        return child!;
+      }
+
+      const delay = Interval(0.5, 1);
+      final layout = container
+          ? AdaptiveLayout.container(
+              transitionDuration: _duration,
+              transitionCurve: delay,
+              largeBuilder: large,
+              child: child,
+            )
+          : AdaptiveLayout(
+              transitionDuration: _duration,
+              transitionCurve: delay,
+              largeBuilder: large,
+              child: child,
+            );
+      Future<void> tapAndExpect(int count) async {
+        await tester.tapAt(tester.getCenter(find.byWidget(child)));
+        expect(taps, count);
+      }
+
+      await _mount(tester, layout);
+      final state = tester.state(find.byWidget(child));
+      await _resize(tester, 700);
+      await tester.pump(_quarter);
+      expect(_opacity(tester), 0);
+      await tapAndExpect(0);
+
+      // Opacities 0.001 and 0.002 paint with alpha 0 and 1 respectively.
+      const step = Duration(microseconds: 200);
+      await tester.pump(_quarter + step);
+      expect(_opacity(tester), closeTo(0.001, 0.00001));
+      await tapAndExpect(0);
+      await tester.pump(step);
+      expect(_opacity(tester), closeTo(0.002, 0.00001));
+      await tapAndExpect(1);
+      await tester.pumpAndSettle();
+      expect(_opacity(tester), 1);
+      await tapAndExpect(2);
+      expect(builds, 1);
+
+      await _resize(tester, 500);
+      await tester.pump(_quarter * 3);
+      await _resize(tester, 700);
+      expect(_opacity(tester), 0);
+      await tapAndExpect(2);
+      addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      await tester.pump();
+      expect(_opacity(tester), 1);
+      await tapAndExpect(3);
+      expect(builds, 2);
+      expect(tester.state(find.byWidget(child)), same(state));
+    });
+  }
 
   testWidgets('only category changes start a fade, preserving compatible state',
       (tester) async {

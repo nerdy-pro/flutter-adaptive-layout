@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show BoxHitTestResult, RenderProxyBox;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_adaptive_layout/qualifiers/screen_size_qualifier.dart';
 import 'package:flutter_adaptive_layout/screen_size/screen_size.dart';
@@ -53,6 +54,9 @@ class AdaptiveLayout extends StatelessWidget {
   /// Only the incoming layout stays mounted, so a shared [child] can safely
   /// use a [GlobalKey]. Changes within a category leave a running fade alone.
   /// Another category change restarts the fade for the latest layout.
+  ///
+  /// The incoming layout ignores new pointer hits while fully transparent.
+  /// It becomes interactive as soon as the fade makes it visible.
   final Duration transitionDuration;
 
   /// The opacity curve for each fade enabled by [transitionDuration].
@@ -269,7 +273,7 @@ class _CategoryFadeState extends State<_CategoryFade>
   @override
   Widget build(BuildContext context) => FadeTransition(
         opacity: _opacity,
-        child: widget.child,
+        child: _FadeHitTest(opacity: _opacity, child: widget.child),
       );
 
   @override
@@ -278,6 +282,35 @@ class _CategoryFadeState extends State<_CategoryFade>
     _opacity.dispose();
     super.dispose();
   }
+}
+
+// FadeTransition still hit-tests transparent children. Check the paint alpha
+// on each hit test so the fade needs no extra listener or widget rebuilds.
+class _FadeHitTest extends SingleChildRenderObjectWidget {
+  const _FadeHitTest({required this.opacity, required super.child});
+
+  final Animation<double> opacity;
+
+  @override
+  _RenderFadeHitTest createRenderObject(BuildContext context) =>
+      _RenderFadeHitTest(opacity);
+
+  @override
+  void updateRenderObject(
+      BuildContext context, _RenderFadeHitTest renderObject) {
+    renderObject.opacity = opacity;
+  }
+}
+
+class _RenderFadeHitTest extends RenderProxyBox {
+  _RenderFadeHitTest(this.opacity);
+
+  Animation<double> opacity;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      Color.getAlphaFromOpacity(opacity.value) > 0 &&
+      super.hitTest(result, position: position);
 }
 
 // Flutter keeps inherited dependencies until the reading element deactivates.
