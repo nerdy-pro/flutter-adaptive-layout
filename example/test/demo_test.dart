@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_adaptive_layout/flutter_adaptive_layout.dart';
 import 'package:flutter_adaptive_layout_example/demo/main.dart';
 import 'package:flutter_adaptive_layout_example/demo/preview.dart';
+import 'package:flutter_adaptive_layout_example/src/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _initial = Size(880, 560);

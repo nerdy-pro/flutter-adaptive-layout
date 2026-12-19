@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_adaptive_layout/flutter_adaptive_layout.dart';
 import 'package:flutter_adaptive_layout_example/home_page.dart';
+import 'package:flutter_adaptive_layout_example/src/material.dart';
 
 void main() {
   runApp(const MyApp());

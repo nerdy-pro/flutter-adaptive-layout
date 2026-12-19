@@ -2,9 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_adaptive_layout/flutter_adaptive_layout.dart';
 import 'package:flutter_adaptive_layout_example/demo/preview.dart';
+import 'package:flutter_adaptive_layout_example/src/material.dart';
 
 void main() => runApp(const Playground());
 
