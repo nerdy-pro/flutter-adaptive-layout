@@ -3,7 +3,7 @@
 ## Interactive web demo
 
 [Open the playground](https://nerdy-pro.github.io/flutter-adaptive-layout/)
-or run it locally with Flutter 3.44.9 from the repository root.
+or run it locally with Flutter 3.50.3 from the repository root.
 
 ```sh
 flutter pub get
@@ -34,11 +34,14 @@ restores the default **Instant** duration.
 
 ### Build and host the demo
 
-Run the following commands in `example/` after installing dependencies.
+Use Flutter 3.50.3 for the web demo. It includes the [Flutter web slider
+fix](https://github.com/flutter/flutter/pull/187217) that keeps the value
+reported to assistive technology in sync after a click. Run these commands
+in `example/` after installing dependencies.
 
 ```sh
 flutter analyze --no-pub lib/demo
-flutter test --no-pub --platform chrome test/demo_test.dart
+flutter test --no-pub --platform chrome test/demo_test.dart test/demo_web_test.dart
 flutter build web --release --no-pub --no-web-resources-cdn \
   --target lib/demo/main.dart --base-href /flutter-adaptive-layout/
 ```
@@ -50,6 +53,23 @@ The [Web demo workflow](../.github/workflows/demo.yml) checks the build
 on pull requests that touch the demo or library. To deploy, select
 **GitHub Actions** as the repository's [Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
 and manually run **Web demo** on `main`. The deployment reports the site URL.
+
+### Check the accessible fade duration
+
+Open the release build in Chrome and enable Flutter accessibility. Repeat
+these steps in **Screen** and **Container** modes.
+
+1. Focus **Fade duration** and press the right arrow until Chrome reports
+   **1000 milliseconds** in its accessibility tree.
+2. Click **Reset** with the mouse. Before touching the slider again, check
+   that its accessible value and visible label both read **Instant**.
+3. Focus the slider and press the right arrow once. Chrome should report
+   **50 milliseconds**. The left arrow should return it to **Instant**.
+
+The widget tests check Flutter's semantics in both sizing modes. The
+Chrome test checks the slider's `aria-valuetext` in the first frame after
+Reset. The manual check verifies what Chrome exposes to assistive technology
+in a release build.
 
 ## Adaptive layout counter
 

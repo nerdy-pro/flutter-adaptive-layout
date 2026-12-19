@@ -55,7 +55,7 @@ Or add it to `pubspec.yaml` directly:
 
 ```yaml
 dependencies:
-  flutter_adaptive_layout: ^2.1.2
+  flutter_adaptive_layout: ^2.1.3
 ```
 
 Then import it:
@@ -127,7 +127,7 @@ Select **Reset** and **Rotate**. In **Screen** mode, the shortest side stays at 
 
 In either mode, set **Fade duration** to **500 ms** and switch between **400** and **401** to see the new layout fade in. Turn on **Reduce motion** to see the same changes instantly. The preview also respects your device's reduced-motion setting.
 
-To run the [demo source](https://github.com/nerdy-pro/flutter-adaptive-layout/tree/main/example/lib/demo) locally, use Flutter 3.44.9 from the repository root.
+To run the [demo source](https://github.com/nerdy-pro/flutter-adaptive-layout/tree/main/example/lib/demo) locally, use Flutter 3.50.3 from the repository root. This version keeps the slider's accessible value in sync when you click **Reset**.
 
 ```sh
 flutter pub get
@@ -379,7 +379,7 @@ The example app rendered at three screen sizes:
 
 | iPhone 14 (small) | iPad Mini (medium) | iPad Pro 12.9" (large) |
 |---|---|---|
-| ![flutter_adaptive_layout small screen layout on iPhone 14](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.2/img/iphone_14.png) | ![flutter_adaptive_layout medium screen layout on iPad Mini](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.2/img/ipad_mini.png) | ![flutter_adaptive_layout large screen layout on iPad Pro 12.9 inch](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.2/img/ipad_12_inch.png) |
+| ![flutter_adaptive_layout small screen layout on iPhone 14](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.3/img/iphone_14.png) | ![flutter_adaptive_layout medium screen layout on iPad Mini](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.3/img/ipad_mini.png) | ![flutter_adaptive_layout large screen layout on iPad Pro 12.9 inch](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.3/img/ipad_12_inch.png) |
 
 ## Compatibility
 
