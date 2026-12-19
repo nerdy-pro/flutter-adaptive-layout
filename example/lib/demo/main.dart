@@ -15,6 +15,8 @@ const _line = Color(0xFFE2E5EF);
 const _hint = TextStyle(color: _slate, height: 1.45, fontSize: 13);
 const _heading =
     TextStyle(color: _ink, fontWeight: FontWeight.w700, fontSize: 16);
+const _label =
+    TextStyle(color: _ink, fontWeight: FontWeight.w500, fontSize: 14);
 const _minimum = 280;
 const _maximum = 1440;
 
@@ -69,6 +71,8 @@ class _WorkspaceState extends State<_Workspace> {
   int _width = 880, _height = 560;
   int _small = 400, _medium = 600;
   bool _container = false;
+  int _fadeMs = 0;
+  bool _reduceMotion = false;
   int get _extent => _container ? _width : math.min(_width, _height);
 
   void _reset() => setState(() {
@@ -77,6 +81,8 @@ class _WorkspaceState extends State<_Workspace> {
         _small = 400;
         _medium = 600;
         _container = false;
+        _fadeMs = 0;
+        _reduceMotion = false;
       });
 
   void _rotate() => setState(() {
@@ -102,7 +108,7 @@ class _WorkspaceState extends State<_Workspace> {
     return LayoutBuilder(builder: (context, box) {
       final narrow = box.maxWidth < 800;
       final canvas = _canvas();
-      final controls = _controls(compact: narrow || box.maxHeight < 820);
+      final controls = _controls(compact: narrow || box.maxHeight < 1000);
       final header = _header(narrow);
       const divider = Divider(height: 1, color: _line);
       if (box.maxHeight < (narrow ? 520 : 300)) {
@@ -180,6 +186,7 @@ class _WorkspaceState extends State<_Workspace> {
   }
 
   Widget _controls({required bool compact}) {
+    final systemReducesMotion = MediaQuery.of(context).disableAnimations;
     final sectionBreak = Divider(height: compact ? 20 : 36, color: _line);
     final gap = SizedBox(height: compact ? 8 : 14);
 
@@ -279,6 +286,34 @@ class _WorkspaceState extends State<_Workspace> {
             ),
           ],
         ]),
+        sectionBreak,
+        const Text('Motion', style: _heading),
+        gap,
+        _labeledSlider(
+          'Fade duration',
+          _fadeMs == 0 ? 'Instant' : '$_fadeMs ms',
+          Slider(
+            key: const Key('duration'),
+            value: _fadeMs.toDouble(),
+            max: 1000,
+            divisions: 20,
+            semanticFormatterCallback: (v) =>
+                v == 0 ? 'Instant' : '${v.round()} milliseconds',
+            onChanged: (v) => setState(() => _fadeMs = v.round()),
+          ),
+        ),
+        SwitchListTile(
+          key: const Key('reduce-motion'),
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Reduce motion', style: _label),
+          subtitle: systemReducesMotion
+              ? const Text('Enabled on this device.', style: _hint)
+              : null,
+          value: systemReducesMotion || _reduceMotion,
+          onChanged: systemReducesMotion
+              ? null
+              : (value) => setState(() => _reduceMotion = value),
+        ),
       ]),
     );
   }
@@ -287,23 +322,38 @@ class _WorkspaceState extends State<_Workspace> {
       {bool breakpoint = false}) {
     // Keep room for the shortcut one pixel beyond the upper breakpoint.
     final max = breakpoint ? 1000 : _maximum;
+    return _labeledSlider(
+      label,
+      '${breakpoint ? "≤ " : ""}$value px',
+      Slider(
+        key: Key(label.toLowerCase()),
+        value: value.toDouble(),
+        min: _minimum.toDouble(),
+        max: max.toDouble(),
+        divisions: max - _minimum,
+        semanticFormatterCallback: (v) => '${v.round()} pixels',
+        onChanged: (v) => setState(() => update(v.round())),
+      ),
+      semanticsLabel: breakpoint ? '$label breakpoint' : label,
+    );
+  }
+
+  Widget _labeledSlider(String label, String value, Slider slider,
+      {String? semanticsLabel}) {
     return MergeSemantics(
       child: Column(children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Flexible(
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(label,
-                  semanticsLabel: breakpoint ? '$label breakpoint' : label,
-                  style: const TextStyle(
-                      color: _ink, fontWeight: FontWeight.w500)),
+              child: Text(label, semanticsLabel: semanticsLabel, style: _label),
             ),
           ),
           Flexible(
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: ExcludeSemantics(
-                child: Text('${breakpoint ? "≤ " : ""}$value px',
+                child: Text(value,
                     style: const TextStyle(
                         color: _slate,
                         fontFeatures: [ui.FontFeature.tabularFigures()])),
@@ -311,15 +361,7 @@ class _WorkspaceState extends State<_Workspace> {
             ),
           ),
         ]),
-        Slider(
-          key: Key(label.toLowerCase()),
-          value: value.toDouble(),
-          min: _minimum.toDouble(),
-          max: max.toDouble(),
-          divisions: max - _minimum,
-          semanticFormatterCallback: (v) => '${v.round()} pixels',
-          onChanged: (v) => setState(() => update(v.round())),
-        ),
+        slider,
       ]),
     );
   }
@@ -439,20 +481,27 @@ class _WorkspaceState extends State<_Workspace> {
 
     // Keep the simulated constraints and MediaQuery in logical pixels.
     // Only the finished preview is scaled to fit the available canvas.
+    final media = MediaQuery.of(context);
+    final duration = Duration(milliseconds: _fadeMs);
     final preview = SizedBox.fromSize(
       key: const Key('viewport'),
       size: size,
       child: MediaQuery(
-        data: MediaQuery.of(context).copyWith(size: size),
+        data: media.copyWith(
+          size: size,
+          disableAnimations: media.disableAnimations || _reduceMotion,
+        ),
         child: BreakpointsSetting(
           smallScreenBreakpoint: _small,
           mediumScreenBreakpoint: _medium,
           child: _container
               ? AdaptiveLayout.container(
+                  transitionDuration: duration,
                   smallBuilder: small,
                   mediumBuilder: medium,
                   largeBuilder: large)
               : AdaptiveLayout(
+                  transitionDuration: duration,
                   smallBuilder: small,
                   mediumBuilder: medium,
                   largeBuilder: large),

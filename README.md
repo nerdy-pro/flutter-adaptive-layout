@@ -55,7 +55,7 @@ Or add it to `pubspec.yaml` directly:
 
 ```yaml
 dependencies:
-  flutter_adaptive_layout: ^2.1.1
+  flutter_adaptive_layout: ^2.1.2
 ```
 
 Then import it:
@@ -124,6 +124,8 @@ A complete, runnable app lives in the [`/example`](https://github.com/nerdy-pro/
 In the [playground](https://nerdy-pro.github.io/flutter-adaptive-layout/), drag the preview's corner or move the sliders. The badge shows which builder `AdaptiveLayout` selected. Try **400** and **401** to switch from one column to two, then **600** and **601** to switch from two to three. The shortcuts follow your breakpoints.
 
 Select **Reset** and **Rotate**. In **Screen** mode, the shortest side stays at 560 logical pixels and the gallery keeps two columns. Switch to **Container** and rotate again. The width grows from 560 to 880, so the gallery switches to three columns.
+
+In either mode, set **Fade duration** to **500 ms** and switch between **400** and **401** to see the new layout fade in. Turn on **Reduce motion** to see the same changes instantly. The preview also respects your device's reduced-motion setting.
 
 To run the [demo source](https://github.com/nerdy-pro/flutter-adaptive-layout/tree/main/example/lib/demo) locally, use Flutter 3.44.9 from the repository root.
 
@@ -377,7 +379,7 @@ The example app rendered at three screen sizes:
 
 | iPhone 14 (small) | iPad Mini (medium) | iPad Pro 12.9" (large) |
 |---|---|---|
-| ![flutter_adaptive_layout small screen layout on iPhone 14](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.1/img/iphone_14.png) | ![flutter_adaptive_layout medium screen layout on iPad Mini](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.1/img/ipad_mini.png) | ![flutter_adaptive_layout large screen layout on iPad Pro 12.9 inch](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.1/img/ipad_12_inch.png) |
+| ![flutter_adaptive_layout small screen layout on iPhone 14](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.2/img/iphone_14.png) | ![flutter_adaptive_layout medium screen layout on iPad Mini](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.2/img/ipad_mini.png) | ![flutter_adaptive_layout large screen layout on iPad Pro 12.9 inch](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.2/img/ipad_12_inch.png) |
 
 ## Compatibility
 

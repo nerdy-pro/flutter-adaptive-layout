@@ -14,11 +14,16 @@ Future<void> _open(WidgetTester tester,
   await tester.pumpWidget(const Playground());
 }
 
-Future<void> _tap(WidgetTester tester, String label) async {
+Future<void> _tap(WidgetTester tester, String label,
+    {bool settle = true}) async {
   final control = find.text(label);
   await tester.ensureVisible(control);
   await tester.tap(control);
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
 }
 
 Future<void> _slide(WidgetTester tester, String name, double dx) async {
@@ -38,7 +43,90 @@ void _expectPreview(WidgetTester tester, Size size, ScreenSize category) {
       findsOneWidget);
 }
 
+Finder get _previewFade => find.descendant(
+      of: find.byKey(const Key('viewport')),
+      matching: find.byType(FadeTransition),
+    );
+
+double _opacity(WidgetTester tester) =>
+    tester.widget<FadeTransition>(_previewFade).opacity.value;
+
 void main() {
+  for (final mode in ['Screen', 'Container']) {
+    testWidgets('$mode starts a fade only when the category changes',
+        (tester) async {
+      await _open(tester);
+      if (mode == 'Container') await _tap(tester, mode);
+      await _tap(tester, '400');
+      expect(_previewFade, findsNothing);
+      await _slide(tester, 'duration', 350);
+      expect(find.text('1000 ms'), findsOneWidget);
+
+      await _tap(tester, '401', settle: false);
+      expect(_opacity(tester), 0);
+      await tester.pump(const Duration(milliseconds: 500));
+      final halfway = _opacity(tester);
+      expect(halfway, inExclusiveRange(0, 1));
+
+      await _tap(tester, '600', settle: false);
+      final size =
+          mode == 'Container' ? const Size(600, 560) : const Size(880, 600);
+      _expectPreview(tester, size, ScreenSize.medium);
+      expect(_opacity(tester), halfway);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(_opacity(tester), 1);
+    });
+  }
+
+  testWidgets(
+      'reduced motion stops the preview fade and Reset restores defaults',
+      (tester) async {
+    await _open(tester);
+    final duration = find.byKey(const Key('duration'));
+    await tester.ensureVisible(duration);
+    await tester.tap(duration);
+    await tester.pumpAndSettle();
+    expect(find.text('500 ms'), findsOneWidget);
+    expect(
+        tester
+            .widget<AdaptiveLayout>(find.byType(AdaptiveLayout))
+            .transitionDuration,
+        const Duration(milliseconds: 500));
+    await _tap(tester, '400', settle: false);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(_opacity(tester), inExclusiveRange(0, 1));
+
+    await _tap(tester, 'Reduce motion', settle: false);
+    expect(_opacity(tester), 1);
+    final preview = find.byType(TrailPreview);
+    final toggle = find.byKey(const Key('reduce-motion'));
+    expect(MediaQuery.of(tester.element(preview)).disableAnimations, isTrue);
+    expect(MediaQuery.of(tester.element(toggle)).disableAnimations, isFalse);
+    await _tap(tester, '401', settle: false);
+    expect(_opacity(tester), 1);
+
+    await _tap(tester, 'Reset');
+    expect(MediaQuery.of(tester.element(preview)).disableAnimations, isFalse);
+    expect(find.text('Instant'), findsOneWidget);
+    expect(_previewFade, findsNothing);
+  });
+
+  testWidgets('reset respects the system reduced motion preference',
+      (tester) async {
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    await _open(tester);
+    await _tap(tester, 'Reset');
+    final toggle =
+        tester.widget<SwitchListTile>(find.byKey(const Key('reduce-motion')));
+    expect(toggle.value, isTrue);
+    expect(toggle.onChanged, isNull);
+    await _slide(tester, 'duration', 350);
+    await _tap(tester, '400', settle: false);
+    expect(_opacity(tester), 1);
+  });
+
   testWidgets('shortcuts show both inclusive boundaries and one pixel above',
       (tester) async {
     await _open(tester);
@@ -121,7 +209,11 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     await _open(tester, window: window);
     _expectPreview(tester, _initial, ScreenSize.medium);
-    await _tap(tester, '400');
+    await _slide(tester, 'duration', 350);
+    expect(find.text('1000 ms'), findsOneWidget);
+    await _tap(tester, 'Reduce motion');
+    await _tap(tester, '400', settle: false);
+    expect(_opacity(tester), 1);
     _expectPreview(tester, const Size(880, 400), ScreenSize.small);
     final badge = tester.getRect(find.byKey(const Key('category')));
     expect(badge.intersect(Offset.zero & window), badge);

@@ -17,6 +17,21 @@ logical pixels, even when the preview scales down to fit your browser.
 uses `AdaptiveLayout.container` with the preview's width. Rotate the preview
 to compare them. Set both breakpoints to the same value to skip medium.
 
+### Try a fade
+
+1. Select **Reset**. In either sizing mode, move **Fade duration** from
+   **Instant** to **1000 ms**. The slider moves in 50 ms steps.
+2. Select **400**, then **401**. The gallery fades from transparent to
+   visible as it switches to two columns. Select **600** during the fade.
+   The gallery stays in the same category, so the fade continues.
+3. Switch back to **400** and turn on **Reduce motion** during the fade.
+   The preview becomes fully visible immediately. Turn the switch off to
+   try the same duration again.
+
+The switch affects only the preview. If your device requests reduced motion,
+the preview always switches instantly. **Reset** clears the simulation and
+restores the default **Instant** duration.
+
 ### Build and host the demo
 
 Run the following commands in `example/` after installing dependencies.
