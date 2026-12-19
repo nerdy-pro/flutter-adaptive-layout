@@ -27,6 +27,9 @@ typedef AdaptiveBuilder = Widget Function(BuildContext context, Widget? child);
 /// move between layouts in the same frame.
 class AdaptiveLayout extends StatelessWidget {
   /// The widget passed to the selected [AdaptiveBuilder] or used as a fallback.
+  ///
+  /// Switching between two sizes without builders keeps the same fallback
+  /// child in place, even when [transitionDuration] enables a fade.
   final Widget? child;
 
   /// Builds the layout for [ScreenSize.large].
@@ -135,10 +138,6 @@ class AdaptiveLayout extends StatelessWidget {
   }
 }
 
-class _BuilderKey extends ValueKey<ScreenSize> {
-  const _BuilderKey(super.value);
-}
-
 class _LayoutSelector extends StatefulWidget {
   const _LayoutSelector(this.layout);
 
@@ -161,7 +160,7 @@ class _LayoutSelectorState extends State<_LayoutSelector> {
     Widget buildFor(ScreenSize size) {
       final builder = layout._builderFor(size);
       final selection = _DependencyReader(
-        key: _BuilderKey(size),
+        size: size,
         source: builder,
         builder: (context) {
           final child = builder?.call(context, layout.child) ?? layout.child;
@@ -323,15 +322,17 @@ class _RenderFadeHitTest extends RenderProxyBox {
 }
 
 // Flutter keeps inherited dependencies until the reading element deactivates.
-// Only replace that element if it actually subscribed, so fresh inline
-// callbacks without dependencies don't move the output on every parent build.
+// Only replace that element if it actually subscribed. This keeps fallbacks
+// in place across sizes and avoids moving the output for fresh inline builders.
 class _DependencyReader extends StatefulWidget {
   const _DependencyReader({
-    required super.key,
+    super.key,
+    this.size,
     required this.source,
     required this.builder,
   });
 
+  final ScreenSize? size;
   final Object? source;
   final WidgetBuilder builder;
 
@@ -346,7 +347,9 @@ class _DependencyReaderState extends State<_DependencyReader> {
   @override
   void didUpdateWidget(_DependencyReader oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_subscribed && oldWidget.source != widget.source) {
+    // A shared builder can read different inherited values at each size.
+    if (_subscribed &&
+        (oldWidget.source != widget.source || oldWidget.size != widget.size)) {
       _key = UniqueKey();
       _subscribed = false;
     }

@@ -122,6 +122,26 @@ void main() {
     expect(insets, [0, 120, 80]);
   });
 
+  testWidgets('a shared builder drops inset reads from the previous category',
+      (tester) async {
+    final insets = <double?>[];
+    Widget shared(BuildContext context, Widget? child) {
+      final width = MediaQuery.sizeOf(context).width;
+      insets.add(width <= 600 ? MediaQuery.viewInsetsOf(context).bottom : null);
+      return const SizedBox.shrink();
+    }
+
+    final layout = AdaptiveLayout(mediumBuilder: shared, largeBuilder: shared);
+    await _pump(tester, layout);
+    await _pump(tester, layout, width: 700);
+    expect(insets, [0, null]);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 120);
+    await tester.pump();
+    expect(insets, [0, null]);
+    await _pump(tester, layout);
+    expect(insets, [0, null, 120]);
+  });
+
   testWidgets('replacing a builder at the same size drops its inset dependency',
       (tester) async {
     final insets = <double>[];
@@ -167,26 +187,110 @@ void main() {
   for (final custom in [false, true]) {
     final sizing = custom ? 'custom' : 'default';
     testWidgets(
-        'fresh inline builders keep children in place with $sizing sizing',
+        'inline builders and fallback keep the child in place ($sizing)',
         (tester) async {
       final calls = <int>[];
-      Widget layout(int revision) => AdaptiveLayout(
+      Widget layout([int? revision]) => AdaptiveLayout(
             qualifier: custom ? _AlwaysMedium() : null,
-            mediumBuilder: (_, child) {
-              calls.add(revision);
-              return child!;
-            },
+            mediumBuilder: revision == null
+                ? null
+                : (_, child) {
+                    calls.add(revision);
+                    return child!;
+                  },
             child: const _Probe(),
           );
 
       await _pump(tester, layout(1));
       final state = tester.state<_ProbeState>(find.byType(_Probe));
       await _pump(tester, layout(2));
-      expect(calls, [1, 2]);
+      await _pump(tester, layout());
+      await _pump(tester, layout(3));
+      expect(calls, [1, 2, 3]);
       expect(tester.state(find.byType(_Probe)), same(state));
+      expect(state.builds, 1);
       expect(state.deactivations, 0);
     });
   }
+
+  for (final container in [false, true]) {
+    final mode = container ? 'container' : 'screen';
+    for (final animated in [false, true]) {
+      final transition = animated ? 'with fades' : 'without fades';
+      testWidgets('$mode keeps the same fallback in place $transition',
+          (tester) async {
+        final duration =
+            animated ? const Duration(milliseconds: 200) : Duration.zero;
+        Widget large(BuildContext context, Widget? child) =>
+            const SizedBox.expand();
+        final layout = container
+            ? AdaptiveLayout.container(
+                largeBuilder: large,
+                transitionDuration: duration,
+                child: const _Probe(),
+              )
+            : AdaptiveLayout(
+                largeBuilder: large,
+                transitionDuration: duration,
+                child: const _Probe(),
+              );
+
+        await _pump(tester, layout, width: 360);
+        final state = tester.state<_ProbeState>(find.byType(_Probe));
+        await _pump(tester, layout, width: 395);
+        for (final width in [401.0, 400.0, 401.0, 400.0]) {
+          tester.view.physicalSize = Size(width, 900);
+          await tester.pump();
+          if (animated) {
+            final fade =
+                tester.widget<FadeTransition>(find.byType(FadeTransition));
+            expect(fade.opacity.value, 0);
+            await tester.pumpAndSettle();
+            expect(fade.opacity.value, 1);
+          }
+        }
+        expect(tester.state(find.byType(_Probe)), same(state));
+        expect(state.builds, 1);
+        expect(state.dependencyChanges, 1);
+        expect(state.deactivations, 0);
+        expect(state.activations, 0);
+      });
+    }
+  }
+
+  testWidgets('a fallback follows its own dependencies and child replacements',
+      (tester) async {
+    final insets = <double>[];
+    final layout = AdaptiveLayout(
+      largeBuilder: (context, child) {
+        insets.add(MediaQuery.of(context).viewInsets.bottom);
+        return child!;
+      },
+      child: const _Probe(),
+    );
+    await _pump(tester, layout, width: 700);
+    expect(insets, [0]);
+    await _pump(tester, layout);
+    final state = tester.state<_ProbeState>(find.byType(_Probe));
+    final builds = state.builds;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 120);
+    await tester.pump();
+    expect(insets, [0]);
+    expect(state.builds, builds);
+
+    await _pump(tester, layout, direction: TextDirection.rtl);
+    expect(tester.state(find.byType(_Probe)), same(state));
+    expect(state.builds, builds + 1);
+
+    const replacement = SizedBox.expand();
+    final updated =
+        AdaptiveLayout(largeBuilder: layout.largeBuilder, child: replacement);
+    await _pump(tester, updated, direction: TextDirection.rtl);
+    expect(find.byWidget(replacement), findsOneWidget);
+    expect(find.byType(_Probe), findsNothing);
+    await _pump(tester, updated, width: 700, direction: TextDirection.rtl);
+    expect(insets, [0, 120]);
+  });
 
   testWidgets('switching qualifiers drops and restores sizing dependencies',
       (tester) async {
@@ -662,7 +766,16 @@ class _Probe extends StatefulWidget {
 }
 
 class _ProbeState extends State<_Probe> {
+  int builds = 0;
+  int dependencyChanges = 0;
   int deactivations = 0;
+  int activations = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    dependencyChanges++;
+  }
 
   @override
   void deactivate() {
@@ -671,7 +784,17 @@ class _ProbeState extends State<_Probe> {
   }
 
   @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
+  void activate() {
+    super.activate();
+    activations++;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    builds++;
+    Directionality.of(context);
+    return const SizedBox.shrink();
+  }
 }
 
 class _ConditionalInsetQualifier implements ScreenSizeQualifier {
@@ -721,14 +844,14 @@ void _expectSize(ScreenSize size) {
 }
 
 Future<void> _pump(WidgetTester tester, Widget child,
-    {double width = 500}) async {
+    {double width = 500, TextDirection direction = TextDirection.ltr}) async {
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = Size(width, 900);
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MediaQuery.fromView(
       view: tester.view,
-      child: Directionality(textDirection: TextDirection.ltr, child: child),
+      child: Directionality(textDirection: direction, child: child),
     ),
   );
 }
