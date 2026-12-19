@@ -1,0 +1,49 @@
+name: Verify pub.dev release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag (for example v2.1.1)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify published package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Fetch all tags so the verifier on main can check older releases.
+      - name: Check out verification tools and release tags
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.9
+          channel: stable
+          cache: true
+          pub-cache: false
+
+      - name: Check the archive and test the hosted dependency
+        env:
+          TAG: ${{ inputs.tag }}
+          EXPECTED_COMMIT: ${{ github.event_name == 'push' && github.sha || '' }}
+        run: .github/scripts/verify-release.sh "$TAG"
+
+      - name: Show how to retry verification
+        if: failure() && github.event_name == 'push'
+        run: |
+          echo '::notice::The upload succeeded. Run "Verify pub.dev release" from main with the original tag to retry verification only.'

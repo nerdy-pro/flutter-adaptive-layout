@@ -88,7 +88,9 @@ Pushing a `vX.Y.Z` tag starts `.github/workflows/publish.yml` and can publish th
 2. Update the `^X.Y.Z` install snippet in `README.md`.
 3. Repoint the three gallery image URLs in `README.md` to the new tag. Skipping this leaves the published page showing the previous release's screenshots.
 4. Commit the release changes, tag the release commit as `vX.Y.Z`, and push the tag when ready to publish.
-5. Wait for the Publish workflow to verify the tag, run analysis and tests, validate the package, and publish to pub.dev.
+5. Wait for the Publish workflow to verify the tag, run analysis and tests, validate the package, publish to pub.dev and verify the hosted release.
 6. Confirm the new version is available on pub.dev, then publish the GitHub release using the existing tag. This release event does not trigger a second publication.
 
-The workflow authenticates via OIDC, so pub.dev's Admin → Automated publishing must be enabled for this repository with tag pattern `v{{version}}`. It also runs from the workflow file present at the tagged commit, so a tag predating a workflow change uses the old file.
+Only the publish job uses OIDC, so pub.dev's Admin → Automated publishing must be enabled for this repository with tag pattern `v{{version}}`. The workflow runs from the tagged commit, so a tag predating a workflow change uses the old file.
+
+After upload, the read-only [verification workflow](.github/workflows/verify.yml) checks the archive and runs the tagged example against the exact hosted dependency. If verification fails, [retry verification](README.md#verifying-a-published-release) from `main` using the existing tag. Do not rerun the upload or push the tag again.
