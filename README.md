@@ -284,6 +284,10 @@ Each breakpoint uses the first available value in this order.
 2. The nearest ancestor `BreakpointsSetting`
 3. The built-in defaults — `400` and `600`
 
+When you supply both breakpoints, the layout skips the `BreakpointsSetting` lookup. If you supply only `smallBreakpoint`, the layout still tracks changes to the inherited medium breakpoint.
+
+Switching from inherited to explicit values takes effect immediately. Flutter can keep notifying a widget that previously read `BreakpointsSetting` until its element is deactivated.
+
 ### Valid breakpoints and upgrading from 1.x
 
 Since 2.0.0, `BreakpointsQualifier` validates the resolved pair. The same rules apply to `AdaptiveLayout.container`. Both values must be finite and satisfy `0 <= smallBreakpoint <= mediumBreakpoint`. Invalid pairs throw `ArgumentError` in debug and release builds. The error reports both resolved values.

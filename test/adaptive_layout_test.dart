@@ -472,6 +472,85 @@ void main() {
   });
 
   group('resolved breakpoints', () {
+    for (final mode in ['direct', 'delegated', 'screen', 'container']) {
+      testWidgets('$mode skips masked settings and resumes inheritance',
+          (tester) async {
+        final calls = <ScreenSize>[];
+        Widget record(ScreenSize size) {
+          calls.add(size);
+          return const SizedBox.shrink();
+        }
+
+        Widget medium(BuildContext _, Widget? __) => record(ScreenSize.medium);
+        Widget large(BuildContext _, Widget? __) => record(ScreenSize.large);
+        Widget reader({num? mediumBreakpoint}) {
+          final qualifier = BreakpointsQualifier(
+            smallBreakpoint: 400,
+            mediumBreakpoint: mediumBreakpoint,
+          );
+          if (mode == 'direct') {
+            return Builder(
+                builder: (context) => record(qualifier.qualify(context)));
+          }
+          if (mode == 'container') {
+            return AdaptiveLayout.container(
+              smallBreakpoint: 400,
+              mediumBreakpoint: mediumBreakpoint,
+              mediumBuilder: medium,
+              largeBuilder: large,
+            );
+          }
+          return AdaptiveLayout(
+            qualifier: mode == 'delegated'
+                ? _DelegatingQualifier(qualifier)
+                : qualifier,
+            mediumBuilder: medium,
+            largeBuilder: large,
+          );
+        }
+
+        Future<void> show(Widget child, int inheritedMedium) => _pump(
+              tester,
+              BreakpointsSetting(
+                smallScreenBreakpoint: 300,
+                mediumScreenBreakpoint: inheritedMedium,
+                child: child,
+              ),
+              width: 510,
+            );
+
+        final explicit = reader(mediumBreakpoint: 600);
+        await show(explicit, 450);
+        expect(calls, [ScreenSize.medium]);
+        calls.clear();
+
+        // A cached layout can rebuild its selector without calling a builder.
+        final previous = debugOnRebuildDirtyWidget;
+        addTearDown(() => debugOnRebuildDirtyWidget = previous);
+        var rebuilds = 0;
+        debugOnRebuildDirtyWidget = (element, builtOnce) {
+          previous?.call(element, builtOnce);
+          if (element.findAncestorWidgetOfExactType<BreakpointsSetting>() !=
+              null) {
+            rebuilds++;
+          }
+        };
+        for (var i = 0; i < 20; i++) {
+          await show(explicit, i.isEven ? 650 : 450);
+        }
+        expect(calls, isEmpty);
+        expect(rebuilds, 0);
+
+        final partial = reader();
+        await show(partial, 450);
+        expect(calls, [ScreenSize.large]);
+        rebuilds = 0;
+        await show(partial, 650);
+        expect(calls, [ScreenSize.large, ScreenSize.medium]);
+        expect(rebuilds, greaterThan(0));
+      });
+    }
+
     testWidgets('qualify and layout agree as inherited thresholds change',
         (tester) async {
       const qualifier = BreakpointsQualifier(mediumBreakpoint: 500.25);
@@ -795,6 +874,15 @@ class _ProbeState extends State<_Probe> {
     Directionality.of(context);
     return const SizedBox.shrink();
   }
+}
+
+class _DelegatingQualifier implements ScreenSizeQualifier {
+  const _DelegatingQualifier(this.delegate);
+
+  final BreakpointsQualifier delegate;
+
+  @override
+  ScreenSize qualify(BuildContext context) => delegate.qualify(context);
 }
 
 class _ConditionalInsetQualifier implements ScreenSizeQualifier {

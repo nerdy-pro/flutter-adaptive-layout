@@ -57,7 +57,8 @@ class ResolvedBreakpoints {
     num? smallBreakpoint,
     num? mediumBreakpoint,
   }) {
-    final settings = BreakpointsSetting._maybeOf(context);
+    // Subscribe only if a missing breakpoint needs the inherited setting.
+    late final settings = BreakpointsSetting._maybeOf(context);
     return ResolvedBreakpoints._(
       smallBreakpoint ??
           settings?.smallScreenBreakpoint ??
