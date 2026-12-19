@@ -3,8 +3,9 @@ name: Web demo
 on:
   pull_request:
     branches: [main]
-    paths:
+    paths: &demo-paths
       - .github/workflows/demo.yml
+      - .github/scripts/demo/**
       - lib/**
       - pubspec.yaml
       - example/lib/demo/**
@@ -13,6 +14,9 @@ on:
       - example/test/demo_web_test.dart
       - example/web/**
       - example/pubspec.yaml
+  push:
+    branches: [main]
+    paths: *demo-paths
   workflow_dispatch:
 
 permissions:
@@ -26,8 +30,12 @@ jobs:
   build:
     name: Build web demo
     runs-on: ubuntu-latest
+    outputs:
+      bundle_sha256: ${{ steps.revision.outputs.bundle_sha256 }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: subosito/flutter-action@v2
         with:
           # Includes the fix for stale slider values after a pointer click.
@@ -49,16 +57,46 @@ jobs:
           flutter build web --release --no-pub --no-web-resources-cdn
           --target lib/demo/main.dart --base-href /flutter-adaptive-layout/
 
+      - name: Stamp the revision and record the JavaScript checksum
+        id: revision
+        working-directory: example/build/web
+        run: |
+          awk -v sha="$GITHUB_SHA" '
+            { print }
+            /<head>/ { print "  <meta name=\"demo-revision\" content=\"" sha "\">"; heads++ }
+            END { if (heads != 1) { print "Expected one <head> in index.html" > "/dev/stderr"; exit 1 } }
+          ' index.html > index.tmp
+          mv index.tmp index.html
+          digest=$(sha256sum main.dart.js)
+          echo "bundle_sha256=${digest%% *}" >> "$GITHUB_OUTPUT"
+
+      - name: Test the release build locally in Chrome
+        working-directory: .github/scripts/demo
+        env:
+          BUNDLE_SHA256: ${{ steps.revision.outputs.bundle_sha256 }}
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          preview=$(mktemp -d)
+          ln -s "$GITHUB_WORKSPACE/example/build/web" "$preview/flutter-adaptive-layout"
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview" &
+          server=$!
+          trap 'kill "$server"' EXIT
+          node smoke.mjs http://127.0.0.1:8000/flutter-adaptive-layout/ "$GITHUB_SHA" "$BUNDLE_SHA256"
+
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        if: &publish-main >-
+          github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         with:
           path: example/build/web
 
   deploy:
     name: Deploy web demo
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: *publish-main
     needs: build
     runs-on: ubuntu-latest
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     permissions:
       pages: write
       id-token: write
@@ -68,3 +106,22 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  smoke:
+    name: Verify the deployed playground
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check the published revision and both sizing modes
+        working-directory: .github/scripts/demo
+        env:
+          DEMO_URL: ${{ needs.deploy.outputs.page_url }}
+          BUNDLE_SHA256: ${{ needs.build.outputs.bundle_sha256 }}
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node smoke.mjs "$DEMO_URL" "$GITHUB_SHA" "$BUNDLE_SHA256"
