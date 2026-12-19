@@ -57,6 +57,13 @@ class AdaptiveLayout extends StatelessWidget {
   /// true, the layout appears immediately. Otherwise the fade uses the full
   /// duration. Without a [MediaQuery], the platform's motion setting applies.
   ///
+  /// A positive duration adds a [FadeTransition] from the first build, even
+  /// when reduced motion skips the fade. Each builder and the fallback [child]
+  /// must provide a box widget. When using [Expanded] in an outer [Row] or
+  /// [Column], place it around [AdaptiveLayout] so the flex can read its
+  /// parent data. In [CustomScrollView.slivers], wrap the layout in a
+  /// [SliverToBoxAdapter].
+  ///
   /// Only the incoming layout stays mounted, so a shared [child] can safely
   /// use a [GlobalKey]. Changes within a category leave a running fade alone.
   /// Another category change restarts the fade for the latest layout.
@@ -98,6 +105,15 @@ class AdaptiveLayout extends StatelessWidget {
   /// against the inclusive breakpoints. Height does not affect the choice.
   /// An unbounded width selects [ScreenSize.large]. To limit the width in a
   /// horizontal scroll view, wrap this widget in a [SizedBox] with a width.
+  ///
+  /// [LayoutBuilder] requires box widgets from the builders and fallback
+  /// [child], even with [transitionDuration] set to [Duration.zero]. When
+  /// using [Expanded] in an outer [Row] or [Column], place it around this
+  /// layout so the flex can read its parent data. In [CustomScrollView.slivers],
+  /// wrap this layout in a [SliverToBoxAdapter].
+  ///
+  /// [LayoutBuilder] cannot report intrinsic dimensions. Under [IntrinsicWidth],
+  /// wrap this layout in a [SizedBox] with a fixed width.
   ///
   /// [smallBreakpoint] and [mediumBreakpoint] independently override the
   /// nearest [BreakpointsSetting]. The defaults are 400 and 600 respectively.

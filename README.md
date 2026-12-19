@@ -27,6 +27,7 @@ AdaptiveLayout(
 - [How screen size is decided](#how-screen-size-is-decided)
 - [Sizing a panel by available width](#sizing-a-panel-by-available-width)
 - [Animating layout changes](#animating-layout-changes)
+- [Box layout requirements](#box-layout-requirements)
 - [Changing the breakpoints](#changing-the-breakpoints)
 - [Writing a custom qualifier](#writing-a-custom-qualifier)
 - [API reference](#api-reference)
@@ -174,6 +175,8 @@ Widget readingPane(Widget article, Widget outline) {
 
 **Unbounded width selects large.** In a horizontal scroll view, give the pane a finite width with `SizedBox(width: 800, child: readingPane(article, outline))`. The `Expanded` in this example needs that limit.
 
+For panels inside a `Row`, `CustomScrollView` or `IntrinsicWidth`, see [Box layout requirements](#box-layout-requirements).
+
 ## Animating layout changes
 
 Layouts switch instantly by default. Set a positive `transitionDuration` on `AdaptiveLayout` or `AdaptiveLayout.container` to fade in the newly selected layout. For example, this panel adds padding when its width passes 600 logical pixels.
@@ -201,6 +204,40 @@ Only the selected layout is mounted. Compatible children keep their state, but a
 The nearest `MediaQuery` controls reduced motion. When `MediaQueryData.disableAnimations` is true, the layout appears immediately and any running fade ends. When it is false, fades use the configured duration even if the platform requests reduced motion. Without a `MediaQuery`, the platform setting applies.
 
 Setting `transitionDuration` to `Duration.zero` or disabling `TickerMode` always makes the current layout fully visible immediately.
+
+## Box layout requirements
+
+With the default `Duration.zero`, a screen-based `AdaptiveLayout` can pass an `Expanded` or a sliver through to a compatible parent. Switching to `AdaptiveLayout.container` adds a [`LayoutBuilder`](https://api.flutter.dev/flutter/widgets/LayoutBuilder-class.html). Setting a positive `transitionDuration` on either constructor adds a `FadeTransition` from the first build, even when reduced motion skips the fade.
+
+Both wrappers require each builder and the fallback `child` to provide a box widget, such as `Padding` or `Row`. The examples below use the `articlePanel` defined above.
+
+**Rows and columns.** Returning [`Expanded`](https://api.flutter.dev/flutter/widgets/Expanded-class.html) from a builder can cause an `Incorrect use of ParentDataWidget` error because flex parent data cannot pass through either wrapper. Put `Expanded` around the panel, directly under the outer `Row` or `Column`. In `readingPane`, the builder creates its own `Row`, so its `Expanded` belongs inside that row.
+
+```dart
+Widget articleRow(Widget article) {
+  return Row(children: [Expanded(child: articlePanel(article))]);
+}
+```
+
+**Slivers.** In `CustomScrollView.slivers`, wrap the panel in a [`SliverToBoxAdapter`](https://api.flutter.dev/flutter/widgets/SliverToBoxAdapter-class.html). Keep slivers such as `SliverList` outside the panel.
+
+```dart
+Widget articleScrollView(Widget article) {
+  return CustomScrollView(
+    slivers: [SliverToBoxAdapter(child: articlePanel(article))],
+  );
+}
+```
+
+**Intrinsic width.** The container's `LayoutBuilder` cannot report intrinsic dimensions. A fixed-width `SizedBox` between [`IntrinsicWidth`](https://api.flutter.dev/flutter/widgets/IntrinsicWidth-class.html) and the panel answers the width request.
+
+```dart
+Widget fixedWidthArticle(Widget article) {
+  return IntrinsicWidth(
+    child: SizedBox(width: 500, child: articlePanel(article)),
+  );
+}
+```
 
 ## Changing the breakpoints
 
