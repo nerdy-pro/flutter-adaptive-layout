@@ -449,6 +449,18 @@ flutter test --no-pub
 
 The **Analyze & test** job still runs the full package suite and collects coverage on Flutter 3.44.9. Only that job compares golden images on pull requests. Change the pin only when regenerating the goldens.
 
+### Verifying a published release
+
+After a successful upload, **Publish** waits for the tagged version to appear in the pub.dev index. It checks the archive's SHA-256 against the registry and compares the manifest, library, README, changelog, license and gallery images with the tag. It then installs that exact version in a temporary copy of the example with a fresh package cache and runs analysis and tests.
+
+If verification fails after upload, the package is already published. To retry just the checks, run [Verify pub.dev release](https://github.com/nerdy-pro/flutter-adaptive-layout/actions/workflows/verify.yml) from `main` with the original tag. This GitHub CLI command checks 2.1.1.
+
+```sh
+gh workflow run verify.yml --ref main -f tag=v2.1.1
+```
+
+To run the same checks locally, use Flutter 3.44.9, Bash, Git, curl, jq, [yq](https://github.com/mikefarah/yq) and shasum. From the repository root with the release tag fetched, run `.github/scripts/verify-release.sh v2.1.1`.
+
 ## License
 
 MIT © [Nerdy Pro](https://nerdy.pro). See [LICENSE](https://github.com/nerdy-pro/flutter-adaptive-layout/blob/main/LICENSE).

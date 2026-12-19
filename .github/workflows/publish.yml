@@ -7,15 +7,16 @@ on:
 
 permissions:
   contents: read
-  # Required for pub.dev's OIDC authentication. Without it the publish step
-  # fails with a credentials error.
-  id-token: write
 
 jobs:
   publish:
     name: Publish to pub.dev
     if: github.event.deleted == false
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Only the upload job needs OIDC authentication with pub.dev.
+      id-token: write
 
     steps:
       - name: Check out the tagged commit
@@ -83,3 +84,9 @@ jobs:
 
       - name: Publish
         run: flutter pub publish --force
+
+  verify:
+    needs: publish
+    uses: ./.github/workflows/verify.yml
+    with:
+      tag: ${{ github.ref_name }}
