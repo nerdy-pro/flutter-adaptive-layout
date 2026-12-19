@@ -199,7 +199,9 @@ Widget articlePanel(Widget article) {
 }
 ```
 
-The first layout appears immediately. Resizing within the same `ScreenSize` leaves a running fade alone. Crossing another breakpoint during a fade immediately selects the latest layout and restarts the fade. A builder selected by a custom qualifier and the `child` fallback follow the same rules.
+The first layout appears immediately. Enabling transitions later keeps the current layout fully visible. If the `ScreenSize` changes in that same frame, the new layout fades in.
+
+Resizing within the same `ScreenSize` leaves a running fade alone. Crossing another breakpoint during a fade immediately selects the latest layout and restarts the fade. A builder selected by a custom qualifier and the `child` fallback follow the same rules.
 
 During a fade, the incoming layout ignores new taps and clicks while it is fully transparent. Its controls respond as soon as it becomes visible, even before the fade finishes.
 

@@ -1,5 +1,6 @@
 ## 2.1.3
 
+* Fixed a skipped fade in `AdaptiveLayout` and `AdaptiveLayout.container` when you enable transitions and change the layout category in the same frame.
 * Fixed a bug on Flutter 3.3.9 where changing a panel's width and breakpoints together could select the wrong layout, lose state or restart a fade. Updating inherited and explicit breakpoints together now validates the new pair.
 * Fixed a web playground accessibility issue in Chrome. After you click **Reset**, the **Fade duration** slider now reports **Instant** to assistive technology immediately.
 
