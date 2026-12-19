@@ -427,7 +427,27 @@ flutter build bundle --debug --no-pub
 
 To raise the minimum, set `environment.flutter` to `">=X.Y.Z"` using a stable Flutter release and update the compatibility table above. CI picks up the new version automatically. If the constraint format changes, update the version check in `.github/workflows/ci.yml` too.
 
-The widget and golden tests use newer test APIs. They run separately on Flutter 3.44.9. Change that pin only when regenerating the goldens.
+The tests use newer Flutter APIs, so the minimum SDK job builds the example without running the tests.
+
+### Checking the latest stable Flutter SDK
+
+The **Latest stable Flutter SDK** job runs on pull requests to `main`. It follows the stable channel to catch new deprecations and test failures. To reproduce a run, select the [Flutter release](https://docs.flutter.dev/install/archive) listed in **Show Flutter and Dart versions**.
+
+Run these commands from the repository root. Some Flutter versions update both `analysis_options.yaml` files during `flutter pub get`. A separate checkout isolates those edits.
+
+```sh
+flutter --version
+dart --version
+flutter pub get
+flutter analyze --no-pub lib test tool
+flutter test --no-pub test/adaptive_layout_test.dart test/adaptive_layout_transition_test.dart
+flutter test --no-pub tool/coverage_test.dart
+cd example
+flutter analyze --no-pub lib test benchmark
+flutter test --no-pub
+```
+
+The **Analyze & test** job still runs the full package suite and collects coverage on Flutter 3.44.9. Only that job compares golden images on pull requests. Change the pin only when regenerating the goldens.
 
 ## License
 

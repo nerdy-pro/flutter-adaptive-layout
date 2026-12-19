@@ -117,3 +117,46 @@ jobs:
       - name: Build example bundle
         working-directory: example
         run: flutter build bundle --debug --no-pub
+
+  stable-flutter:
+    name: Latest stable Flutter SDK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Show Flutter and Dart versions
+        run: |
+          flutter --version
+          dart --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze package
+        run: flutter analyze --no-pub lib test tool
+
+      # Only the pinned job compares golden images.
+      - name: Run widget and transition tests
+        run: >-
+          flutter test --no-pub
+          test/adaptive_layout_test.dart
+          test/adaptive_layout_transition_test.dart
+
+      - name: Test coverage reporting
+        run: flutter test --no-pub tool/coverage_test.dart
+
+      - name: Analyze example and benchmarks
+        working-directory: example
+        run: flutter analyze --no-pub lib test benchmark
+
+      - name: Run example tests
+        working-directory: example
+        run: flutter test --no-pub
