@@ -106,9 +106,12 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # The tests use newer Flutter APIs and run in the pinned job above.
       - name: Analyze package
-        run: flutter analyze --no-pub lib
+        run: flutter analyze --no-pub lib test/adaptive_layout_container_test.dart
+
+      # The rest of the package tests use newer Flutter test APIs.
+      - name: Test container updates on the minimum SDK
+        run: flutter test --no-pub test/adaptive_layout_container_test.dart
 
       - name: Analyze example
         working-directory: example
@@ -148,6 +151,7 @@ jobs:
         run: >-
           flutter test --no-pub
           test/adaptive_layout_test.dart
+          test/adaptive_layout_container_test.dart
           test/adaptive_layout_transition_test.dart
 
       - name: Test coverage reporting
