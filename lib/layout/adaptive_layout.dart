@@ -197,11 +197,18 @@ class _LayoutSelectorState extends State<_LayoutSelector> {
     }
 
     if (layout._useContainerWidth) {
+      // On Flutter 3.3.9 a descendant can rebuild on inherited changes before
+      // LayoutBuilder runs. Read the thresholds and width in the same pass.
       return LayoutBuilder(
         builder: (context, constraints) => _BreakpointSelector(
           layout,
           buildFor,
           containerWidth: constraints.maxWidth,
+          containerBreakpoints: ResolvedBreakpoints.from(
+            context,
+            smallBreakpoint: layout._smallBreakpoint,
+            mediumBreakpoint: layout._mediumBreakpoint,
+          ),
         ),
       );
     }
@@ -405,11 +412,17 @@ class _TrackingElement extends StatelessElement {
 
 // Keep the MediaQuery subscription scoped to screen-based sizing.
 class _BreakpointSelector extends StatefulWidget {
-  const _BreakpointSelector(this.layout, this.buildFor, {this.containerWidth});
+  const _BreakpointSelector(
+    this.layout,
+    this.buildFor, {
+    this.containerWidth,
+    this.containerBreakpoints,
+  }) : assert((containerWidth == null) == (containerBreakpoints == null));
 
   final AdaptiveLayout layout;
   final Widget Function(ScreenSize) buildFor;
   final double? containerWidth;
+  final ResolvedBreakpoints? containerBreakpoints;
 
   @override
   State<_BreakpointSelector> createState() => _BreakpointSelectorState();
@@ -430,11 +443,12 @@ class _BreakpointSelectorState extends State<_BreakpointSelector> {
     final width = widget.containerWidth;
     final viewSize = width == null ? MediaQuery.of(context).size : null;
     final qualifier = layout.qualifier as BreakpointsQualifier?;
-    final inputs = ResolvedBreakpoints.from(
-      context,
-      smallBreakpoint: layout._smallBreakpoint ?? qualifier?.smallBreakpoint,
-      mediumBreakpoint: layout._mediumBreakpoint ?? qualifier?.mediumBreakpoint,
-    );
+    final inputs = widget.containerBreakpoints ??
+        ResolvedBreakpoints.from(
+          context,
+          smallBreakpoint: qualifier?.smallBreakpoint,
+          mediumBreakpoint: qualifier?.mediumBreakpoint,
+        );
     if (!identical(layout, _layout) ||
         viewSize != _viewSize ||
         width != _containerWidth ||

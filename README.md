@@ -158,6 +158,8 @@ Use `AdaptiveLayout.container` when dragging a divider should change a panel's l
 
 The default boundaries are inclusive. Widths up to 400 select small, widths above 400 through 600 select medium, and wider panels select large. Height has no effect, even when it is unbounded in a vertical list.
 
+If the panel's width and breakpoints change in the same frame, the layout uses the new values together. For example, a panel can grow from 500 to 700 logical pixels while its breakpoints change from 400 and 600 to 600 and 800. Both configurations select medium, so compatible content stays mounted and no fade starts.
+
 This reading pane shows the article alone at widths up to 720 logical pixels. Wider panes add an outline alongside the article.
 
 ```dart
@@ -417,11 +419,12 @@ The [layout benchmark](https://github.com/nerdy-pro/flutter-adaptive-layout/tree
 
 ### Checking the minimum Flutter version
 
-The **Minimum Flutter SDK** job runs on pull requests to `main`. It reads `environment.flutter` from the root `pubspec.yaml` and builds the example against the local package. To reproduce the check on Linux, select the minimum Flutter SDK and run these commands from the repository root.
+The **Minimum Flutter SDK** job runs on pull requests to `main`. It reads `environment.flutter` from the root `pubspec.yaml`, tests container updates and builds the example against the local package. To reproduce the check on Linux, select the minimum Flutter SDK and run these commands from the repository root.
 
 ```sh
 flutter pub get
-flutter analyze --no-pub lib
+flutter analyze --no-pub lib test/adaptive_layout_container_test.dart
+flutter test --no-pub test/adaptive_layout_container_test.dart
 cd example
 flutter analyze --no-pub lib
 flutter build bundle --debug --no-pub
@@ -429,7 +432,7 @@ flutter build bundle --debug --no-pub
 
 To raise the minimum, set `environment.flutter` to `">=X.Y.Z"` using a stable Flutter release and update the compatibility table above. CI picks up the new version automatically. If the constraint format changes, update the version check in `.github/workflows/ci.yml` too.
 
-The tests use newer Flutter APIs, so the minimum SDK job builds the example without running the tests.
+The other package tests use newer Flutter test APIs. Keep the container update tests compatible with the minimum SDK.
 
 ### Checking the latest stable Flutter SDK
 
@@ -442,7 +445,7 @@ flutter --version
 dart --version
 flutter pub get
 flutter analyze --no-pub lib test tool
-flutter test --no-pub test/adaptive_layout_test.dart test/adaptive_layout_transition_test.dart
+flutter test --no-pub test/adaptive_layout_test.dart test/adaptive_layout_container_test.dart test/adaptive_layout_transition_test.dart
 flutter test --no-pub tool/coverage_test.dart
 cd example
 flutter analyze --no-pub lib test benchmark

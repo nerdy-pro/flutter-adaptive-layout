@@ -34,13 +34,15 @@ The **Analyze & test** job on pull requests targeting `main` and the **Publish t
 
 On pull requests, the pinned job also collects [line coverage](README.md#checking-package-test-coverage). `tool/coverage.dart` filters that run to hand-written library code and produces the CI summary and `build/coverage/lcov.info`. Keep example coverage separate.
 
-Pull requests also run the [minimum Flutter check](README.md#checking-the-minimum-flutter-version). It reads the lower bound from `environment.flutter` in the root `pubspec.yaml`, analyzes both `lib/` directories and builds the example bundle. Keep this check independent of the golden test pin.
+Pull requests also run the [minimum Flutter check](README.md#checking-the-minimum-flutter-version). It reads the lower bound from `environment.flutter` in the root `pubspec.yaml`, analyzes both `lib/` directories, runs the container update tests and builds the example bundle. Keep this check independent of the golden test pin.
 
 The [latest stable Flutter check](README.md#checking-the-latest-stable-flutter-sdk) follows the stable channel on pull requests. It analyzes the package, tooling, example and benchmarks. It runs the coverage tool and example suites and names the widget and transition test files explicitly to keep golden comparisons on the pinned SDK.
 
 ## Testing
 
 `test/adaptive_layout_test.dart` uses widget assertions to check live breakpoint updates, override precedence, fractional boundaries, custom qualifiers, and missing builders. Reuse the same `AdaptiveLayout` instance when testing inherited updates so a parent rebuild cannot mask a missed notification.
+
+`test/adaptive_layout_container_test.dart` checks simultaneous width and breakpoint changes. Keep this file compatible with the minimum Flutter SDK. On Flutter 3.3.9, a descendant of `LayoutBuilder` can observe new inherited settings before the layout callback receives the new width.
 
 `test/adaptive_layout_transition_test.dart` covers the optional category fade, including rapid changes, same-category updates, reduced motion and child state. Both constructors switch instantly by default. A positive `transitionDuration` fades in just the selected layout so a shared `GlobalKey` stays unique.
 
