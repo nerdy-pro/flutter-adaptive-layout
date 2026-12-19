@@ -93,6 +93,33 @@ void main() {
       expect(builds, 2);
       expect(tester.state(find.byWidget(child)), same(state));
     });
+
+    testWidgets('$mode honors the full fade when MediaQuery allows motion',
+        (tester) async {
+      addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      final layout = container
+          ? const AdaptiveLayout.container(
+              transitionDuration: _duration,
+              transitionCurve: Curves.linear,
+              child: SizedBox.shrink(),
+            )
+          : const AdaptiveLayout(
+              transitionDuration: _duration,
+              transitionCurve: Curves.linear,
+              child: SizedBox.shrink(),
+            );
+
+      await _mount(tester, _withReducedMotion(layout, false));
+      await _resize(tester, 700);
+      expect(_opacity(tester), 0);
+      await tester.pump(_quarter);
+      expect(_opacity(tester), closeTo(0.25, 0.001));
+      await tester.pump(_quarter * 3);
+      expect(_opacity(tester), 1);
+    });
   }
 
   testWidgets('only category changes start a fade, preserving compatible state',
@@ -343,18 +370,17 @@ void main() {
       'zero duration',
       (layout, disabled) =>
           disabled ? AdaptiveLayout(child: layout.child) : layout);
-  verifyDisabled(
-      'reduced motion',
-      (layout, disabled) => Builder(
-            builder: (context) => MediaQuery(
-              data:
-                  MediaQuery.of(context).copyWith(disableAnimations: disabled),
-              child: layout,
-            ),
-          ));
+  verifyDisabled('reduced motion', _withReducedMotion);
   verifyDisabled('muted TickerMode',
       (layout, disabled) => TickerMode(enabled: !disabled, child: layout));
 }
+
+Widget _withReducedMotion(AdaptiveLayout layout, bool disabled) => Builder(
+      builder: (context) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: disabled),
+        child: layout,
+      ),
+    );
 
 class _InsetQualifier extends ScreenSizeQualifier {
   const _InsetQualifier();

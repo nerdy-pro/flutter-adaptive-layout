@@ -196,7 +196,9 @@ During a fade, the incoming layout ignores new taps and clicks while it is fully
 
 Only the selected layout is mounted. Compatible children keep their state, but adding or removing a wrapper such as `Padding` can recreate the child's `State`. To [preserve state across layout changes](#how-do-i-preserve-state-across-layout-changes), keep the data above the layout or give the shared child a stable `GlobalKey`. The [counter example](https://github.com/nerdy-pro/flutter-adaptive-layout/blob/main/example/lib/main.dart) uses a key so the count survives each fade.
 
-Setting `transitionDuration` to `Duration.zero`, enabling `MediaQueryData.disableAnimations` or disabling `TickerMode` makes the current layout fully visible immediately. A panel without a `MediaQuery` follows the platform's reduced-motion setting.
+The nearest `MediaQuery` controls reduced motion. When `MediaQueryData.disableAnimations` is true, the layout appears immediately and any running fade ends. When it is false, fades use the configured duration even if the platform requests reduced motion. Without a `MediaQuery`, the platform setting applies.
+
+Setting `transitionDuration` to `Duration.zero` or disabling `TickerMode` always makes the current layout fully visible immediately.
 
 ## Changing the breakpoints
 
