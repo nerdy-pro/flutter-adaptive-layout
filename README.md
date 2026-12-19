@@ -112,6 +112,8 @@ AdaptiveLayout(
 )
 ```
 
+Switching between small and medium keeps the same `ArticleView` in place. The category change alone won't rebuild it, even during a fade. If `ArticleView` reads the window size from `MediaQuery`, it still rebuilds when that size changes.
+
 If neither a matching builder nor a `child` is provided, `AdaptiveLayout` throws an `UnimplementedError`.
 
 A complete, runnable app lives in the [`/example`](https://github.com/nerdy-pro/flutter-adaptive-layout/tree/main/example) directory.
