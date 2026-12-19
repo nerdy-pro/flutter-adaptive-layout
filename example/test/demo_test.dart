@@ -1,3 +1,6 @@
+import 'dart:ui' show SemanticsAction;
+
+import 'package:flutter/services.dart';
 import 'package:flutter_adaptive_layout/flutter_adaptive_layout.dart';
 import 'package:flutter_adaptive_layout_example/demo/main.dart';
 import 'package:flutter_adaptive_layout_example/demo/preview.dart';
@@ -75,6 +78,37 @@ void main() {
       expect(_opacity(tester), halfway);
       await tester.pump(const Duration(milliseconds: 500));
       expect(_opacity(tester), 1);
+    });
+
+    testWidgets('Reset from $mode restores the accessible fade duration',
+        (tester) async {
+      await _open(tester);
+      if (mode == 'Container') await _tap(tester, mode);
+      await _tap(tester, '400');
+      await _slide(tester, 'duration', 350);
+      final duration = find.semantics.byLabel('Fade duration');
+
+      void expectDuration(String label, String value) {
+        expect(find.text(label), findsOneWidget);
+        expect(duration.evaluate().single,
+            isSemantics(isSlider: true, value: value));
+      }
+
+      expectDuration('1000 ms', '1000 milliseconds');
+
+      await _tap(tester, 'Reset', settle: false);
+      expectDuration('Instant', 'Instant');
+      expect(_previewFade, findsNothing);
+
+      tester.semantics.increase(duration);
+      await tester.pump();
+      expectDuration('50 ms', '50 milliseconds');
+
+      tester.semantics.performAction(duration, SemanticsAction.focus);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pumpAndSettle();
+      expectDuration('Instant', 'Instant');
     });
   }
 

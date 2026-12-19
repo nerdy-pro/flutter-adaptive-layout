@@ -10,6 +10,7 @@ on:
       - example/lib/demo/**
       - example/lib/src/material.dart
       - example/test/demo_test.dart
+      - example/test/demo_web_test.dart
       - example/web/**
       - example/pubspec.yaml
   workflow_dispatch:
@@ -29,14 +30,18 @@ jobs:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.44.9
+          # Includes the fix for stale slider values after a pointer click.
+          # https://github.com/flutter/flutter/pull/187217
+          flutter-version: 3.50.3
           channel: stable
           cache: true
 
       - run: flutter pub get
       - name: Test demo in Chrome
         working-directory: example
-        run: flutter test --no-pub --platform chrome test/demo_test.dart
+        run: >-
+          flutter test --no-pub --platform chrome
+          test/demo_test.dart test/demo_web_test.dart
 
       - name: Build for the repository path
         working-directory: example

@@ -1,3 +1,7 @@
+## 2.1.3
+
+* Fixed a web playground accessibility issue in Chrome. After you click **Reset**, the **Fade duration** slider now reports **Instant** to assistive technology immediately.
+
 ## 2.1.2
 
 * Added fade duration and reduced-motion controls to the web playground. Try them in Screen or Container mode. The preview respects your device's reduced-motion setting.

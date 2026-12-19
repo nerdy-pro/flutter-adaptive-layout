@@ -24,7 +24,9 @@ flutter pub publish --dry-run
 
 `example/test/widget_test.dart` taps the Increment button and checks that the counter changes from 0 to 1 and survives resizing. Run it from the example directory.
 
-`example/lib/demo/main.dart` is a separate entry point for the [web playground](example/README.md#interactive-web-demo). Keep the simulated dimensions independent of the browser window. The selected `AdaptiveLayout` builder supplies both the gallery and the category badge. The Web demo workflow runs `example/test/demo_test.dart` in Chrome and builds the release bundle on relevant pull requests. Only a manual run from `main` deploys the site.
+`example/lib/demo/main.dart` is a separate entry point for the [web playground](example/README.md#interactive-web-demo). Keep the simulated dimensions independent of the browser window. The selected `AdaptiveLayout` builder supplies both the gallery and the category badge.
+
+The [Web demo workflow](.github/workflows/demo.yml) uses Flutter 3.50.3 for the web slider accessibility fix. It runs `demo_test.dart` and `demo_web_test.dart` in Chrome and builds the release bundle on relevant pull requests. The [browser test](example/test/demo_web_test.dart) checks the slider's HTML accessibility value after Reset. Only a manual run from `main` deploys the site.
 
 The **Analyze & test** job on pull requests targeting `main` and the **Publish to pub.dev** job on `vX.Y.Z` tags run the full package and example suites on `ubuntu-latest` with Flutter pinned to 3.44.9. The pin keeps goldens stable. Bump it only alongside regenerated goldens.
 
