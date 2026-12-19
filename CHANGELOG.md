@@ -1,3 +1,7 @@
+## 2.1.1
+
+* Fixed a bug in `AdaptiveLayout` and `AdaptiveLayout.container` that let taps and clicks reach invisible controls during a fade. Controls now respond as soon as the layout becomes visible.
+
 ## 2.1.0
 
 * Added `AdaptiveLayout.container` to choose a layout by the maximum width a parent allows. Unbounded width selects the large layout. The default `AdaptiveLayout` still uses the shortest side of the screen.

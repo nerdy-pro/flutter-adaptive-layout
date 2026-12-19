@@ -54,7 +54,7 @@ Or add it to `pubspec.yaml` directly:
 
 ```yaml
 dependencies:
-  flutter_adaptive_layout: ^2.1.0
+  flutter_adaptive_layout: ^2.1.1
 ```
 
 Then import it:
@@ -191,6 +191,8 @@ Widget articlePanel(Widget article) {
 ```
 
 The first layout appears immediately. Resizing within the same `ScreenSize` leaves a running fade alone. Crossing another breakpoint during a fade immediately selects the latest layout and restarts the fade. A builder selected by a custom qualifier and the `child` fallback follow the same rules.
+
+During a fade, the incoming layout ignores new taps and clicks while it is fully transparent. Its controls respond as soon as it becomes visible, even before the fade finishes.
 
 Only the selected layout is mounted. Compatible children keep their state, but adding or removing a wrapper such as `Padding` can recreate the child's `State`. To [preserve state across layout changes](#how-do-i-preserve-state-across-layout-changes), keep the data above the layout or give the shared child a stable `GlobalKey`. The [counter example](https://github.com/nerdy-pro/flutter-adaptive-layout/blob/main/example/lib/main.dart) uses a key so the count survives each fade.
 
@@ -334,7 +336,7 @@ The example app rendered at three screen sizes:
 
 | iPhone 14 (small) | iPad Mini (medium) | iPad Pro 12.9" (large) |
 |---|---|---|
-| ![flutter_adaptive_layout small screen layout on iPhone 14](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.0/img/iphone_14.png) | ![flutter_adaptive_layout medium screen layout on iPad Mini](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.0/img/ipad_mini.png) | ![flutter_adaptive_layout large screen layout on iPad Pro 12.9 inch](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.0/img/ipad_12_inch.png) |
+| ![flutter_adaptive_layout small screen layout on iPhone 14](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.1/img/iphone_14.png) | ![flutter_adaptive_layout medium screen layout on iPad Mini](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.1/img/ipad_mini.png) | ![flutter_adaptive_layout large screen layout on iPad Pro 12.9 inch](https://raw.githubusercontent.com/nerdy-pro/flutter-adaptive-layout/v2.1.1/img/ipad_12_inch.png) |
 
 ## Compatibility
 
