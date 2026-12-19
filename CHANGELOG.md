@@ -3,6 +3,7 @@
 * Fixed a bug in `AdaptiveLayout` and `AdaptiveLayout.container` that let taps and clicks reach invisible controls during a fade. Controls now respond as soon as the layout becomes visible.
 * Fixed a timing bug that shortened fades when the platform requested reduced motion but the nearest `MediaQuery` allowed animations. Both constructors now use the full configured duration in that case.
 * Both constructors now keep an unchanged `child` in place when switching between two sizes that have no builder. This avoids unnecessary rebuilds while preserving category fades.
+* Documented how to use container layouts and fades with `Expanded`, `SliverToBoxAdapter` and `IntrinsicWidth`.
 
 ## 2.1.0
 
