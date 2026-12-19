@@ -49,10 +49,31 @@ flutter build web --release --no-pub --no-web-resources-cdn \
 Serve the contents of `build/web/` at `/flutter-adaptive-layout/`. For a
 server that hosts the demo at the root, use `--base-href /` instead.
 
-The [Web demo workflow](../.github/workflows/demo.yml) checks the build
-on pull requests that touch the demo or library. To deploy, select
-**GitHub Actions** as the repository's [Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
-and manually run **Web demo** on `main`. The deployment reports the site URL.
+### Deploy to GitHub Pages
+
+Select **GitHub Actions** as the repository's [Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+The [Web demo workflow](../.github/workflows/demo.yml) runs when a pull
+request targets `main` or a push reaches `main` and changes the library,
+playground, web assets, demo tests, package manifests or deployment tooling.
+Documentation-only changes skip the workflow.
+
+Pull requests run the Chrome tests, build the release and test it on a
+local server. Only a successful build from `main` can upload and deploy the
+Pages artifact. To redeploy manually, run **Web demo** on `main` in GitHub
+Actions or use `gh workflow run demo.yml --ref main`.
+
+After deployment, the workflow opens the reported Pages URL in Chrome.
+It checks the commit ID in `index.html` and the SHA-256 of the `main.dart.js`
+that Chrome loaded against the build. While Pages updates, the check tries
+up to ten times with ten seconds between attempts.
+
+The [same browser test](../.github/scripts/demo/smoke.mjs) runs locally in
+CI and on the deployed site. It checks that **Screen** changes from Small
+to Medium at 400 → 401 px. It then switches to **Container** and checks
+that changing the width from 600 to 601 px selects Large while the height
+stays at 401 px. If this check fails, inspect **Verify the deployed
+playground** for the revision, checksum and last control tested. A failed
+live check leaves the deployment in place.
 
 ### Check the accessible fade duration
 

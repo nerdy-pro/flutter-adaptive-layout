@@ -26,7 +26,9 @@ flutter pub publish --dry-run
 
 `example/lib/demo/main.dart` is a separate entry point for the [web playground](example/README.md#interactive-web-demo). Keep the simulated dimensions independent of the browser window. The selected `AdaptiveLayout` builder supplies both the gallery and the category badge.
 
-The [Web demo workflow](.github/workflows/demo.yml) uses Flutter 3.50.3 for the web slider accessibility fix. It runs `demo_test.dart` and `demo_web_test.dart` in Chrome and builds the release bundle on relevant pull requests. The [browser test](example/test/demo_web_test.dart) checks the slider's HTML accessibility value after Reset. Only a manual run from `main` deploys the site.
+The [Web demo workflow](.github/workflows/demo.yml) uses Flutter 3.50.3 for the web slider accessibility fix. It runs `demo_test.dart` and `demo_web_test.dart` in Chrome, builds the release and tests it on a local server. The [browser test](example/test/demo_web_test.dart) checks the slider's HTML accessibility value after Reset.
+
+Relevant pushes to `main` automatically [deploy the playground](example/README.md#deploy-to-github-pages). Manual runs on `main` can redeploy it. Pull requests only build and test. Keep the shared path filter in sync with new demo inputs and restrict Pages write access to the deployment job. The read-only [smoke test](.github/scripts/demo/smoke.mjs) verifies the deployed revision, JavaScript checksum and breakpoint changes in both sizing modes. Update its accessible control names and expected captions alongside playground changes.
 
 The **Analyze & test** job on pull requests targeting `main` and the **Publish to pub.dev** job on `vX.Y.Z` tags run the full package and example suites on `ubuntu-latest` with Flutter pinned to 3.44.9. The pin keeps goldens stable. Bump it only alongside regenerated goldens.
 
