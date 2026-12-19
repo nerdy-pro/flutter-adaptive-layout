@@ -46,10 +46,13 @@ class AdaptiveLayout extends StatelessWidget {
 
   /// How long to fade in a newly selected [ScreenSize].
   ///
-  /// The first layout appears immediately. A positive duration enables the
-  /// fade unless [MediaQueryData.disableAnimations] is true or [TickerMode]
-  /// disables tickers. Without a [MediaQuery], the platform's motion setting
-  /// applies. The default [Duration.zero] switches immediately.
+  /// The first layout appears immediately. The default [Duration.zero] and
+  /// a disabled [TickerMode] both switch layouts immediately.
+  ///
+  /// For a positive duration, the nearest [MediaQuery] takes precedence over
+  /// the platform's motion setting. If [MediaQueryData.disableAnimations] is
+  /// true, the layout appears immediately. Otherwise the fade uses the full
+  /// duration. Without a [MediaQuery], the platform's motion setting applies.
   ///
   /// Only the incoming layout stays mounted, so a shared [child] can safely
   /// use a [GlobalKey]. Changes within a category leave a running fade alone.
@@ -222,7 +225,13 @@ class _CategoryFade extends StatefulWidget {
 
 class _CategoryFadeState extends State<_CategoryFade>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  late final _opacity = AnimationController(vsync: this, value: 1);
+  late final _opacity = AnimationController(
+    vsync: this,
+    value: 1,
+    // _enabled already resolves reduced motion. The controller's default
+    // behavior would shorten the fade even when MediaQuery allows it.
+    animationBehavior: AnimationBehavior.preserve,
+  );
   bool _observingPlatform = false;
 
   bool get _enabled =>
