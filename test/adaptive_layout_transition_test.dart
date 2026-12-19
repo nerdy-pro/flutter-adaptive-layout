@@ -27,6 +27,53 @@ void main() {
 
   for (final container in [false, true]) {
     final mode = container ? 'container' : 'screen';
+    final createLayout =
+        container ? AdaptiveLayout.container : AdaptiveLayout.new;
+    for (final enableFirst in [false, true]) {
+      final timing = enableFirst ? 'one frame before' : 'in the same frame as';
+      testWidgets('$mode fades when enabled $timing a category change',
+          (tester) async {
+        late ScreenSize selected;
+        AdaptiveBuilder select(ScreenSize size) => (_, child) {
+              selected = size;
+              return child!;
+            };
+        final child = StatefulBuilder(
+          builder: (_, __) => const ColoredBox(color: Color(0xff336699)),
+        );
+        AdaptiveLayout layout(Duration duration) => createLayout(
+              transitionDuration: duration,
+              transitionCurve: Curves.linear,
+              smallBuilder: select(ScreenSize.small),
+              mediumBuilder: select(ScreenSize.medium),
+              child: child,
+            );
+
+        await _mount(tester, layout(Duration.zero), width: 400);
+        final state = tester.state(find.byWidget(child));
+        expect(selected, ScreenSize.small);
+        expect(find.byType(FadeTransition), findsNothing);
+        final enabled = layout(_duration);
+        if (enableFirst) {
+          await _mount(tester, enabled, width: 400);
+          expect(_opacity(tester), 1);
+        }
+
+        await _mount(tester, enabled, width: 401);
+        expect(selected, ScreenSize.medium);
+        expect(_opacity(tester), 0);
+        expect(find.byWidget(child).hitTestable(), findsNothing);
+        await tester.pump(_quarter);
+        expect(_opacity(tester), closeTo(0.25, 0.001));
+        expect(find.byWidget(child).hitTestable(), findsOneWidget);
+        // An unrelated MediaQuery change must not restart the fade.
+        tester.view.viewInsets = const FakeViewPadding(bottom: 120);
+        await tester.pump(_quarter * 3);
+        expect(_opacity(tester), 1);
+        expect(tester.state(find.byWidget(child)), same(state));
+      });
+    }
+
     testWidgets('$mode ignores taps only while the layout is transparent',
         (tester) async {
       var taps = 0;
@@ -345,7 +392,15 @@ void main() {
           StatefulBuilder(builder: (_, __) => const SizedBox.shrink());
       final layout =
           AdaptiveLayout(transitionDuration: _duration, child: child);
+      await _mount(tester, configure(AdaptiveLayout(child: child), true),
+          width: 400);
+      await _mount(tester, configure(layout, true));
+      expect(_opacity(tester), 1);
+      expect(tester.binding.transientCallbackCount, 0);
+
       await _mount(tester, configure(layout, false));
+      expect(_opacity(tester), 1);
+      expect(tester.binding.transientCallbackCount, 0);
       final state = tester.state(find.byWidget(child));
       await _resize(tester, 700);
       await tester.pump(_quarter);

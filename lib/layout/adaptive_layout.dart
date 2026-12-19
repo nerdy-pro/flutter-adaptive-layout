@@ -49,8 +49,9 @@ class AdaptiveLayout extends StatelessWidget {
 
   /// How long to fade in a newly selected [ScreenSize].
   ///
-  /// The first layout appears immediately. The default [Duration.zero] and
-  /// a disabled [TickerMode] both switch layouts immediately.
+  /// The first layout appears immediately. Enabling transitions fades in the
+  /// layout only if the [ScreenSize] changes in the same update. The default
+  /// [Duration.zero] and a disabled [TickerMode] both switch layouts immediately.
   ///
   /// For a positive duration, the nearest [MediaQuery] takes precedence over
   /// the platform's motion setting. If [MediaQueryData.disableAnimations] is
@@ -168,12 +169,16 @@ class _LayoutSelectorState extends State<_LayoutSelector> {
   final _contentKey = GlobalKey();
   // Keep the fade across sizing strategy changes, only when opted in.
   late final _fadeKey = GlobalKey();
+  // The selector outlives the fade when transitions are disabled.
+  ScreenSize? _lastSize;
 
   @override
   Widget build(BuildContext context) {
     final layout = widget.layout;
 
     Widget buildFor(ScreenSize size) {
+      final previousSize = _lastSize;
+      _lastSize = size;
       final builder = layout._builderFor(size);
       final selection = _DependencyReader(
         size: size,
@@ -190,7 +195,7 @@ class _LayoutSelectorState extends State<_LayoutSelector> {
       if (layout.transitionDuration <= Duration.zero) return selection;
       return _CategoryFade(
         key: _fadeKey,
-        size: size,
+        categoryChanged: previousSize != null && previousSize != size,
         layout: layout,
         child: selection,
       );
@@ -232,12 +237,12 @@ class _LayoutSelectorState extends State<_LayoutSelector> {
 class _CategoryFade extends StatefulWidget {
   const _CategoryFade({
     required super.key,
-    required this.size,
+    required this.categoryChanged,
     required this.layout,
     required this.child,
   });
 
-  final ScreenSize size;
+  final bool categoryChanged;
   final AdaptiveLayout layout;
   final Widget child;
 
@@ -255,6 +260,7 @@ class _CategoryFadeState extends State<_CategoryFade>
     animationBehavior: AnimationBehavior.preserve,
   );
   bool _observingPlatform = false;
+  bool _firstBuild = true;
 
   bool get _enabled =>
       // Flutter 3.3.9 predates TickerMode.valuesOf.
@@ -277,7 +283,12 @@ class _CategoryFadeState extends State<_CategoryFade>
         WidgetsBinding.instance.removeObserver(this);
       }
     }
-    if (!_enabled && _opacity.isAnimating) _opacity.value = 1;
+    if (!_enabled) {
+      if (_opacity.isAnimating) _opacity.value = 1;
+    } else if (_firstBuild && widget.categoryChanged) {
+      _startFade();
+    }
+    _firstBuild = false;
   }
 
   @override
@@ -290,15 +301,17 @@ class _CategoryFadeState extends State<_CategoryFade>
   @override
   void didUpdateWidget(_CategoryFade oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.size != oldWidget.size && _enabled) {
-      _opacity
-        ..reset()
-        ..animateTo(
-          1,
-          duration: widget.layout.transitionDuration,
-          curve: widget.layout.transitionCurve,
-        );
-    }
+    if (widget.categoryChanged && _enabled) _startFade();
+  }
+
+  void _startFade() {
+    _opacity
+      ..reset()
+      ..animateTo(
+        1,
+        duration: widget.layout.transitionDuration,
+        curve: widget.layout.transitionCurve,
+      );
   }
 
   @override
