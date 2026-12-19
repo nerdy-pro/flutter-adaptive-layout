@@ -190,6 +190,51 @@ void main() {
     expect(tester.binding.transientCallbackCount, 0);
   });
 
+  testWidgets('a fading container switches to inherited motion settings',
+      (tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(500, 900);
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
+    final child = StatefulBuilder(builder: (_, __) => const SizedBox.shrink());
+    final panel = AdaptiveLayout.container(
+      key: GlobalKey(),
+      transitionDuration: _duration,
+      transitionCurve: Curves.linear,
+      child: child,
+    );
+    Future<void> mount([MediaQueryData? media]) => tester.pumpWidget(
+          RawView(
+            view: tester.view,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child:
+                  media == null ? panel : MediaQuery(data: media, child: panel),
+            ),
+          ),
+          wrapWithView: false,
+        );
+
+    await mount();
+    final state = tester.state(find.byWidget(child));
+    await _resize(tester, 700);
+    await tester.pump(_quarter);
+    expect(_opacity(tester), closeTo(0.25, 0.001));
+
+    await mount(const MediaQueryData(disableAnimations: false));
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    await tester.pump(_quarter);
+    expect(_opacity(tester), closeTo(0.5, 0.001));
+    expect(tester.state(find.byWidget(child)), same(state));
+
+    await mount(const MediaQueryData(disableAnimations: true));
+    expect(_opacity(tester), 1);
+    expect(tester.state(find.byWidget(child)), same(state));
+    expect(tester.binding.transientCallbackCount, 0);
+  });
+
   void verifyDisabled(
     String reason,
     Widget Function(AdaptiveLayout layout, bool disabled) configure,
